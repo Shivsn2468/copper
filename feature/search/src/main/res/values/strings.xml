@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_title">Search</string>
+    <string name="search_feature_description">Finds payments by name, note, category, amount, date and account. Opens from the magnifying glass on Transactions.</string>
+    <string name="search_back">Back</string>
+    <string name="search_hint">Name, note, category or amount</string>
+    <string name="search_clear_text">Clear what you typed</string>
+    <string name="search_clear_filters">Clear filters</string>
+    <string name="search_any_time">Any time</string>
+    <string name="search_this_month">This month</string>
+    <string name="search_three_months">Last 3 months</string>
+    <string name="search_this_year">This year</string>
+    <string name="search_choose_dates">Choose dates</string>
+    <!-- Two dates, e.g. "1 Dec 2026 – 5 Dec 2026" -->
+    <string name="search_between">%1$s – %2$s</string>
+    <string name="search_category">Category</string>
+    <string name="search_all_categories">All categories</string>
+    <plurals name="search_categories">
+        <item quantity="one">%1$d category</item>
+        <item quantity="other">%1$d categories</item>
+    </plurals>
+    <string name="search_all_accounts">All accounts</string>
+    <string name="search_both">Spent and received</string>
+    <string name="search_spent">Spent</string>
+    <string name="search_received">Received</string>
+    <string name="search_credit_amount">+%1$s</string>
+    <plurals name="search_found">
+        <item quantity="one">%1$d payment</item>
+        <item quantity="other">%1$d payments</item>
+    </plurals>
+    <string name="search_none">Nothing found. Try fewer words or clear the filters.</string>
+    <string name="search_save">Save as file</string>
+    <plurals name="search_save_title">
+        <item quantity="one">Save %1$d payment as a file?</item>
+        <item quantity="other">Save %1$d payments as a file?</item>
+    </plurals>
+    <string name="search_save_warning">This file is not locked. Anyone who gets it can read these payments, and saving it to Google Drive sends it off your phone.\n\nDelete it when you no longer need it. It opens in Excel or Google Sheets.</string>
+    <string name="search_save_choose">Choose where</string>
+    <string name="search_save_done">File saved. It is not locked.</string>
+    <string name="search_save_failed">The file couldn\'t be saved. Please try again.</string>
+    <!-- The suggested file name; the date is like 2026-12-25 -->
+    <string name="search_file_name">Copper payments %1$s.csv</string>
+    <!-- Column names in the file, in this order -->
+    <string-array name="search_file_columns">
+        <item>Date</item>
+        <item>Time</item>
+        <item>Name</item>
+        <item>Category</item>
+        <item>Account</item>
+        <item>Spent</item>
+        <item>Received</item>
+        <item>Not counted</item>
+        <item>Note</item>
+    </string-array>
+    <string name="search_done">Done</string>
+    <string name="search_ok">OK</string>
+    <string name="search_cancel">Cancel</string>
+</resources>

@@ -263,6 +263,7 @@
   and ignored entries are left out, and refunds don't reduce a category (same rule as Home). Tapping a category lists
   its payments; tapping a month in the year view opens that month.
 - **D-080: The public GitHub repository holds only checked snapshots, never the working history (owner, 2026-12-25).**
+  *(The private repository mentioned here is gone: see D-088.)*
   Daily work stays on the laptop and in a private repository (remote `origin`). `tools/privacy/publish.sh` makes one
   commit of the current files for the public one (remote `public`) with GitHub's no-reply address. First
   `tools/privacy/check.py` compares it with the real SMS in `samples/raw`, printing only kinds and places. The sample
@@ -288,3 +289,23 @@
   Budgets, behind the app lock as usual; only screens in `AppLinks.SCREENS` can be opened from outside.
 - **D-087: Budgets needs `POST_NOTIFICATIONS` as a `requiredPermissions` entry,** like Bank SMS: the switch shows off, and
   Home shows no "Budgets" card, until it is allowed. Switched off, nothing is checked and the limits are kept.
+- **D-088: The public repository is the only one (owner, 2026-12-25; changes D-080).** The owner deleted the private
+  repository. The laptop's remote `origin`, which pointed to it, is removed; every commit it held is also on the laptop.
+  The working history, branches and tags are now on the laptop only, because older versions hold personal details and
+  can't go to a public place. Publishing is unchanged: `tools/privacy/publish.sh`, only when the owner asks. A phase is
+  merged into `main` on the laptop once the owner agrees, not through a pull request.
+- **D-089: "Spending by category" can add up three months: the chosen month and the two before it (2026-12-25).** Whole
+  months, as everywhere, so with this month still running the total keeps growing. It answers the phase's question in 2
+  taps from Home. The arrows move by three months and never past this month. No comparison with earlier months.
+- **D-090: "Paid most to" adds up spending by payee name (2026-12-25).** Same key as sorting (`Sorting.payeeKey`): capitals
+  and spaces are ignored, but two names a bank uses for one shop stay two lines. Payments without a name are left out
+  here. People count as well as shops. Top 5, with "Show all". It follows the month, three months or year on screen.
+- **D-091: Search looks through all entries in memory; the database doesn't change (2026-12-25).** One person's payments are
+  few enough, so SQLite's full-text tables and a migration aren't worth the risk to real entries. New module
+  `feature/search` (id `search`), opened from Transactions. Every word typed must be in the name, note or category, or be
+  the amount ("250" also finds 250.40). "Spent" and "Received" leave own transfers and ignored entries out.
+- **D-092: A searched list can be saved as a CSV file through Android's own "save" screen (2026-12-25).** No storage
+  permission: Copper may write only the file the owner picks. A warning that the file isn't encrypted shows every time. The
+  file holds exactly the list on the screen; if Android closed Copper meanwhile, it saves nothing rather than the wrong
+  list. "Spent" and "Received" are separate columns that add up to the screen's totals, with own transfers and ignored
+  entries under "Not counted". UPI reference numbers are left out, and text that looks like a formula is made harmless.

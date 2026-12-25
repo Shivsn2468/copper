@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Publishes the committed files to the PUBLIC repository as one new commit, after the privacy check.
 #
-# Daily work and its history stay on this laptop and in the private repository (remote "origin"). The
-# public one (remote "public") only ever gets commits made here: the files as they are now, GitHub's
-# no-reply address instead of a real one, and none of the older versions. Never push to it directly.
+# Daily work and its history stay on this laptop only (D-088). The repository on GitHub (remote "public")
+# only ever gets commits made here: the files as they are now, GitHub's no-reply address instead of a
+# real one, and none of the older versions. Never push to it directly.
 #
 # Run from the repo root in Git Bash:  bash tools/privacy/publish.sh "What changed"
 set -euo pipefail

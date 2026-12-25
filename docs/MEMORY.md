@@ -1,12 +1,13 @@
-# Memory — last updated 2026-12-25 (Phase 7, budgets, confirmed)
+# Memory — last updated 2026-12-25 (Phases 6 and 7 done, merged into main)
 ## Current phase and task
-Phases 0–3 are done. Phase 4 (UPI notifications and
-duplicate check) is in progress on the local branch `phase-4-upi`. Task 1 (notification
+Phases 0–3, 6 and 7 are done. Everything so far is merged into `main` on the laptop; start the next phase on a new
+branch from `main`. Phase 4 (UPI notifications and duplicate check): task 1 (notification
 listener, D-068–D-070) is built and confirmed. Tasks 2–4 are paused: the owner wants spending per category first
-(D-072), so part of Phase 5 is built on this branch: sorting (D-073–D-077)
+(D-072), so part of Phase 5 is built: sorting (D-073–D-077)
 "Add older payments" (D-078) and "Spending by category" (D-079), all confirmed.
 Comparing months (D-081) is confirmed too.
-Phase 7 (budgets, D-082–D-087) is done on this branch: the owner confirmed the 80% alert on the phone.
+Phase 7 (budgets, D-082–D-087) is done: the owner confirmed the 80% alert on the phone.
+Phase 6 (D-089–D-092) is done: the owner confirmed it on the phone.
 
 ## Working now
 - Tools: Git 2.56, GitHub CLI 2.108, Android Studio 2026.2.3 (JDK 25 in `C:\Program Files\Android\Android Studio\jbr`).
@@ -17,13 +18,15 @@ Phase 7 (budgets, D-082–D-087) is done on this branch: the owner confirmed the
   compileSdk 37.2, min/target 35.
 - Modules: `app`, `core/model`, `core/designsystem`, `core/feature`, `core/settings`, `core/security`,
   `core/database`, `feature/home`, `feature/transactions`, `feature/settings`, `feature/widget`, `capture/sms`,
-  `capture/notifications`, `feature/sorting`, `feature/insights`, `feature/budgets`.
+  `capture/notifications`, `feature/sorting`, `feature/insights`, `feature/budgets`, `feature/search`.
 - `feature/budgets` (id `budgets`, route `SharedRoutes.BUDGETS`, needs POST_NOTIFICATIONS): `BudgetSums.kt` (pure:
   `budgetStatuses`, `firstMonthNeeded`, `THRESHOLDS`), `BudgetKeeper` (`ledgerChanged` from a `LedgerListener`,
   `setBudget`, `startQuietly`; mutex), `BudgetNotifications` (`AlertSender`; no amounts), ViewModel, screen.
   `core/model/Budget.kt`, `BudgetRepository` (`put`, `recordAlerts` = only new ones). Home card via `showBudgetsLink`.
-- `feature/insights` (id `insights`, route `SharedRoutes.SPENDING`): `Spending.kt` (pure: `SpendingPeriod` Month/Year, `spentOn`,
-  `spentByMonth`, `percentOf`), `Comparison.kt` (pure: `earlierDays`, `compare`, `withEarlier`, D-081), `SpendingViewModel`, `SpendingScreen`; Home links via `HomeState.showSpendingLink`.
+- `feature/insights` (id `insights`, route `SharedRoutes.SPENDING`): `Spending.kt` (pure: `SpendingPeriod` Month/ThreeMonths/Year,
+  `Chosen` category or payee, `spentOn`, `spentByMonth`, `spentIn`, `percentOf`), `Payees.kt` (`spendingByPayee`, "Paid most to"), `Comparison.kt` (pure: `earlierDays`, `compare`, `withEarlier`, D-081), `SpendingViewModel`, `SpendingScreen`; Home links via `HomeState.showSpendingLink`.
+- `feature/search` (id `search`, route `SharedRoutes.SEARCH`, magnifying glass on Transactions): `SearchFilters.kt` (pure: `matching`,
+  `SearchDates`), `CsvFile.kt` (pure: `toCsv`), `SearchViewModel` (reads all, filters in memory; `prepareSave`, `saveTo`), `SearchScreen`.
 - 25 default categories: the plan's 23 plus `FAMILY` (19) and `FAMILY_INCOME` (106), both "Family and friends" (D-077).
 - Sorting: `core/model/Sorting.kt` (`payeeKey`, `groups` → `PayeeGroup`, `choose`, `replacedBy`; `KnownShops`;
   `Rule.OWN_TRANSFER` = category id 0; public `Direction.categoryKind`), `LedgerRepository.observeUnsorted`,
@@ -94,9 +97,9 @@ Phase 7 (budgets, D-082–D-087) is done on this branch: the owner confirmed the
   plus WorkManager's `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE` (D-040),
   plus `RECEIVE_SMS`, `READ_SMS` from `capture/sms` (adb install → RESTRICTION_INSTALLER_EXEMPT).
   `PaymentNotificationListener` service (BIND_NOTIFICATION_LISTENER_SERVICE). No FLAG_SECURE (screenshots allowed).
-- `gradlew test assembleDebug` passes: 182 unit tests. On-device tests (`connectedDebugAndroidTest`): 3 pass.
-- Two repos (D-080, GUARDRAILS 10): `origin` = private, full history; `public` = https://github.com/Shivsn2468/copper, only
-  via `tools/privacy/publish.sh`. Never push a branch to `public`. Actions build on every push (JDK 25).
+- `gradlew test assembleDebug` passes: 206 unit tests. On-device tests (`connectedDebugAndroidTest`): 3 pass.
+- One GitHub repo (D-088, GUARDRAILS 10): `public` = https://github.com/Shivsn2468/copper, only via `tools/privacy/publish.sh`, when
+  the owner asks. Never push a branch to it. History, branches and tags are on the laptop only. Actions build on every push (JDK 25).
 - The phone's Copper is installed from this laptop (debug key in `%USERPROFILE%\.android`); GitHub APKs
   can't update it (D-031).
 - Driving the phone: tap by text via `uiautomator dump` + `adb shell input tap`. The phone's own screen
@@ -117,8 +120,8 @@ Phase 7 (budgets, D-082–D-087) is done on this branch: the owner confirmed the
 ## Known bugs: none known.
 
 ## Next step
-The rest of Phase 6: top merchants, search and filters, CSV export. Budgets' carry-over is tested but can first be
-seen on the phone after a month ends.
+Phase 8 (subscriptions and bills), or back to Phase 4 task 2: the owner chooses. Ask whether to
+publish if that hasn't been answered. Budgets' carry-over shows after a month ends.
 
 Paused: Phase 4 task 2 (parsers for amount, payee, UPI reference per app), in this session (owner: one session per
 phase). Samples first (GUARDRAILS 5). Tools are built: the owner pays and leaves notifications in the

@@ -70,11 +70,11 @@
 
 - [x] Category breakdown for any month or year, with month-by-month totals
 - [x] This month compared with last — on "Spending by category"; confirmed on the phone, 25 December 2026
-- [ ] Top merchants
-- [ ] Full-text search and filters
-- [ ] CSV export of any filtered list
+- [x] Top merchants — "Paid most to" on "Spending by category", with a three-month view; totals checked on the phone, 25 December 2026
+- [x] Full-text search and filters — `feature/search`, opened from Transactions; totals checked on the phone, 25 December 2026
+- [x] CSV export of any filtered list — "Save as file" on the search screen; confirmed on the phone, 25 December 2026
 
-**Done when:** you can answer “How much did I spend on food in the last 3 months?” in 2 taps.
+**Done when:** you can answer “How much did I spend on food in the last 3 months?” in 2 taps. — **Passed on the phone, 25 December 2026** ("By month and year", then "3 months").
 
 ## Phase 7 — Budgets and alerts
 

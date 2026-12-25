@@ -44,6 +44,7 @@ dependencies {
     implementation(project(":feature:sorting"))
     implementation(project(":feature:insights"))
     implementation(project(":feature:budgets"))
+    implementation(project(":feature:search"))
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)

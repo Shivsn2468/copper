@@ -65,6 +65,35 @@ class SpendingTest {
     }
 
     @Test
+    fun `three months are whole months, this one and the two before, also across a new year`() {
+        val period = SpendingPeriod.ThreeMonths(december)
+        assertEquals(LocalDate.of(2026, 10, 1), period.first)
+        assertEquals(LocalDate.of(2027, 1, 1), period.endExclusive)
+        assertEquals(SpendingPeriod.ThreeMonths(YearMonth.of(2026, 9)), period.previous())
+        val winter = SpendingPeriod.ThreeMonths(YearMonth.of(2027, 1))
+        assertEquals(LocalDate.of(2026, 11, 1), winter.first)
+        assertEquals(SpendingPeriod.Year(2027), winter.toYear())
+        assertEquals(SpendingPeriod.Month(YearMonth.of(2027, 1)), winter.toMonth(YearMonth.of(2027, 1)))
+    }
+
+    @Test
+    fun `going forward by three months stops at this month`() {
+        val now = SpendingPeriod.ThreeMonths(december)
+        assertFalse(now.hasNext(december))
+        assertEquals(now, now.nextUpTo(december))
+        assertEquals(now, SpendingPeriod.ThreeMonths(YearMonth.of(2026, 9)).nextUpTo(december))
+        assertEquals(now, SpendingPeriod.ThreeMonths(YearMonth.of(2026, 10)).nextUpTo(december))
+        assertEquals(SpendingPeriod.Month(december), SpendingPeriod.Month(YearMonth.of(2026, 11)).nextUpTo(december))
+    }
+
+    @Test
+    fun `three months list each month, empty ones included`() {
+        val items = listOf(payment(100, "2026-10-05T06:30:00Z"), payment(300, "2026-12-05T06:30:00Z"))
+        val months = listOf(YearMonth.of(2026, 10), YearMonth.of(2026, 11), december)
+        assertEquals(listOf(100L, 0L, 300L), items.spentIn(months, ist).map { it.spent.paise / 100 })
+    }
+
+    @Test
     fun `each month of the year is added up by the date in India, empty ones included`() {
         val items = listOf(
             payment(100, "2026-01-31T18:29:59Z"), // 31 Jan, 23:59:59

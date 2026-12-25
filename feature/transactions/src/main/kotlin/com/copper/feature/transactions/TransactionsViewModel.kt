@@ -3,6 +3,7 @@ package com.copper.feature.transactions
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.copper.core.database.LedgerRepository
+import com.copper.core.feature.FeatureIds
 import com.copper.core.model.Account
 import com.copper.core.model.Category
 import com.copper.core.model.DayGroup
@@ -10,6 +11,7 @@ import com.copper.core.model.MonthRange
 import com.copper.core.model.Totals
 import com.copper.core.model.byDay
 import com.copper.core.model.totals
+import com.copper.core.settings.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +36,10 @@ internal data class MonthListState(
 )
 
 @HiltViewModel
-internal class TransactionsViewModel @Inject constructor(repository: LedgerRepository) : ViewModel() {
+internal class TransactionsViewModel @Inject constructor(
+    repository: LedgerRepository,
+    settings: SettingsRepository,
+) : ViewModel() {
     val zone: ZoneId = ZoneId.systemDefault()
     private val thisMonth = YearMonth.now(zone)
     private val month = MutableStateFlow(thisMonth)
@@ -59,6 +64,11 @@ internal class TransactionsViewModel @Inject constructor(repository: LedgerRepos
             categories = categories.associateBy { it.id },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Search has its own switch in Settings; its button hides while that is off. */
+    val showSearch: StateFlow<Boolean> = settings.switchedOffFeatures
+        .map { FeatureIds.SEARCH !in it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun previousMonth() = month.update { it.minusMonths(1) }
 

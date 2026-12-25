@@ -27,13 +27,19 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -62,12 +68,13 @@ import java.time.format.DateTimeFormatter
 
 private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", IndianEnglish)
 private val MONTH_NAME = DateTimeFormatter.ofPattern("MMMM", IndianEnglish)
+private const val TOP_PAYEES = 5
 private val DAY = DateTimeFormatter.ofPattern("EEE, d MMM", IndianEnglish)
 
 @Composable
 internal fun SpendingRoute(navigator: AppNavigator, viewModel: SpendingViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // From one category, back returns to all of them first.
+    // From one category or payee, back returns to everything first.
     BackHandler(enabled = state?.chosen != null) { viewModel.choose(null) }
     state?.let { s ->
         SpendingScreen(
@@ -75,11 +82,13 @@ internal fun SpendingRoute(navigator: AppNavigator, viewModel: SpendingViewModel
             zone = viewModel.zone,
             onBack = { if (s.chosen != null) viewModel.choose(null) else navigator.back() },
             onMonthView = viewModel::showMonth,
+            onThreeMonthsView = viewModel::showThreeMonths,
             onYearView = viewModel::showYear,
             onPrevious = viewModel::previous,
             onNext = viewModel::next,
             onMonth = viewModel::open,
             onCategory = { viewModel.choose(ChosenCategory(it)) },
+            onPayee = { viewModel.choose(ChosenPayee(it.key, it.name)) },
             onOpen = { navigator.openTransactionEditor(it) },
         )
     }
@@ -92,22 +101,29 @@ internal fun SpendingScreen(
     zone: ZoneId,
     onBack: () -> Unit,
     onMonthView: () -> Unit,
+    onThreeMonthsView: () -> Unit,
     onYearView: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onMonth: (YearMonth) -> Unit,
     onCategory: (Long?) -> Unit,
+    onPayee: (PayeeSpend) -> Unit,
     onOpen: (Long) -> Unit,
 ) {
-    val chosenCategory = state.chosen?.categoryId?.let(state.categories::get)
-    // Each keeps its own place, so back returns to where you were in the category list.
+    val chosenCategory = (state.chosen as? ChosenCategory)?.categoryId?.let(state.categories::get)
+    // The full list keeps its own place, so back returns to where you were; what you tap starts at its top.
     val allScroll = rememberLazyListState()
-    val chosenScroll = rememberLazyListState()
+    val chosenScroll = key(state.chosen) { rememberLazyListState() }
+    var allPayees by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = {
                 Text(
-                    text = if (state.chosen != null) categoryName(chosenCategory) else stringResource(R.string.insights_title),
+                    text = when (state.chosen) {
+                        null -> stringResource(R.string.insights_title)
+                        is ChosenCategory -> categoryName(chosenCategory)
+                        is ChosenPayee -> state.chosen.name
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -122,10 +138,10 @@ internal fun SpendingScreen(
             state = if (state.chosen == null) allScroll else chosenScroll,
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
-            item(key = "period") { PeriodPicker(state, onMonthView, onYearView, onPrevious, onNext) }
+            item(key = "period") { PeriodPicker(state, onMonthView, onThreeMonthsView, onYearView, onPrevious, onNext) }
             item(key = "totals") { TotalsRow(state.totals, showReceived = state.chosen == null) }
             state.comparison?.let { comparison ->
-                val before = if (state.chosen == null) comparison.spent else comparison.spentOn(state.chosen.categoryId)
+                val before = if (state.chosen is ChosenCategory) comparison.spentOn(state.chosen.categoryId) else comparison.spent
                 item(key = "comparison") { ComparisonLine(state.totals.spent, before, comparison.days) }
             }
 
@@ -156,6 +172,44 @@ internal fun SpendingScreen(
                 }
             }
 
+            if (state.byPayee.isNotEmpty()) {
+                item(key = "payees") { SectionTitle(stringResource(R.string.insights_payees)) }
+                val largest = state.byPayee.first().spent
+                val shown = if (allPayees) state.byPayee else state.byPayee.take(TOP_PAYEES)
+                items(shown, key = { "payee-${it.key}" }) { payee ->
+                    val category = payee.categoryId?.let(state.categories::get)
+                    BarRow(
+                        amount = payee.spent,
+                        largest = largest,
+                        colour = category.barColour(),
+                        onClick = { onPayee(payee) },
+                        icon = { CategoryIcon(category) },
+                        note = pluralStringResource(R.plurals.insights_payee_payments, payee.payments, payee.payments),
+                    ) {
+                        Text(
+                            text = payee.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                if (state.byPayee.size > TOP_PAYEES) {
+                    item(key = "payees-more") {
+                        TextButton(onClick = { allPayees = !allPayees }, modifier = Modifier.padding(horizontal = 12.dp)) {
+                            Text(
+                                if (allPayees) {
+                                    stringResource(R.string.insights_payees_fewer)
+                                } else {
+                                    stringResource(R.string.insights_payees_all, state.byPayee.size)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
             if (state.byMonth.isNotEmpty()) {
                 item(key = "months") { SectionTitle(stringResource(R.string.insights_months)) }
                 val largest = state.byMonth.maxOf { it.spent }
@@ -163,7 +217,7 @@ internal fun SpendingScreen(
                     BarRow(
                         amount = month.spent,
                         largest = largest,
-                        colour = if (state.chosen == null) MaterialTheme.colorScheme.primary else chosenCategory.barColour(),
+                        colour = if (state.chosen is ChosenCategory) chosenCategory.barColour() else MaterialTheme.colorScheme.primary,
                         onClick = { onMonth(month.month) },
                     ) {
                         Text(MONTH_NAME.format(month.month), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
@@ -189,7 +243,7 @@ internal fun SpendingScreen(
                 items(day.transactions, key = { it.id }) { transaction ->
                     TransactionRow(
                         transaction = transaction,
-                        category = chosenCategory,
+                        category = transaction.categoryId?.let(state.categories::get),
                         accountName = state.accounts[transaction.accountId]?.name.orEmpty(),
                         zone = zone,
                         onClick = { onOpen(transaction.id) },
@@ -206,6 +260,7 @@ internal fun SpendingScreen(
 private fun PeriodPicker(
     state: SpendingState,
     onMonthView: () -> Unit,
+    onThreeMonthsView: () -> Unit,
     onYearView: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
@@ -220,12 +275,17 @@ private fun PeriodPicker(
             SegmentedButton(
                 selected = period is SpendingPeriod.Month,
                 onClick = onMonthView,
-                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3),
             ) { Text(stringResource(R.string.insights_month)) }
+            SegmentedButton(
+                selected = period is SpendingPeriod.ThreeMonths,
+                onClick = onThreeMonthsView,
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3),
+            ) { Text(stringResource(R.string.insights_three_months), maxLines = 1) }
             SegmentedButton(
                 selected = period is SpendingPeriod.Year,
                 onClick = onYearView,
-                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3),
             ) { Text(stringResource(R.string.insights_year)) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -235,6 +295,7 @@ private fun PeriodPicker(
             Text(
                 text = when (period) {
                     is SpendingPeriod.Month -> MONTH.format(period.month)
+                    is SpendingPeriod.ThreeMonths -> period.label()
                     is SpendingPeriod.Year -> period.year.toString()
                 },
                 style = MaterialTheme.typography.titleLarge,
@@ -246,6 +307,17 @@ private fun PeriodPicker(
             }
         }
     }
+}
+
+/** "October – December 2026"; both years are named when they differ. */
+@Composable
+private fun SpendingPeriod.ThreeMonths.label(): String {
+    val start = YearMonth.from(first)
+    return stringResource(
+        R.string.insights_period_range,
+        (if (start.year == last.year) MONTH_NAME else MONTH).format(start),
+        MONTH.format(last),
+    )
 }
 
 @Composable
@@ -409,6 +481,10 @@ private val previewState = SpendingState(
         CategorySpend(DefaultCategory.FOOD.id, Money(38_100_00)),
         CategorySpend(null, Money(300_00)),
     ),
+    byPayee = listOf(
+        PayeeSpend("ramesh kirana", "Ramesh Kirana", Money(31_000_00), 24, DefaultCategory.GROCERIES.id),
+        PayeeSpend("swiggy", "Swiggy", Money(12_400_00), 1, DefaultCategory.FOOD.id),
+    ),
     byMonth = listOf(MonthSpend(YearMonth.of(2026, 1), Money(40_000_00)), MonthSpend(YearMonth.of(2026, 2), Money(46_400_00))),
     days = emptyList(),
     accounts = emptyMap(),
@@ -417,7 +493,7 @@ private val previewState = SpendingState(
 
 @Composable
 private fun SpendingPreview(darkTheme: Boolean) = CopperTheme(darkTheme) {
-    Surface { SpendingScreen(previewState, ZoneId.of("Asia/Kolkata"), {}, {}, {}, {}, {}, {}, {}, {}) }
+    Surface { SpendingScreen(previewState, ZoneId.of("Asia/Kolkata"), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
 }
 
 @Preview(heightDp = 900)
@@ -437,7 +513,7 @@ private val previewMonth = previewState.copy(
 @Preview(heightDp = 700)
 @Composable
 private fun SpendingMonthCompared() = CopperTheme(false) {
-    Surface { SpendingScreen(previewMonth, ZoneId.of("Asia/Kolkata"), {}, {}, {}, {}, {}, {}, {}, {}) }
+    Surface { SpendingScreen(previewMonth, ZoneId.of("Asia/Kolkata"), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
 }
 
 @Preview(heightDp = 900)

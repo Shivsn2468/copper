@@ -108,6 +108,7 @@ object FeatureIds {
     const val SORTING = "sorting"
     const val INSIGHTS = "insights"
     const val BUDGETS = "budgets"
+    const val SEARCH = "search"
 }
 
 /** Every registered feature, for screens that list them (Settings). The app shell provides it. */
@@ -191,6 +192,9 @@ object SharedRoutes {
 
     /** Monthly limits and what is left of them. Home and budget alerts open it. */
     const val BUDGETS = "budgets"
+
+    /** Finding payments by words and filters. Transactions links to it. */
+    const val SEARCH = "search"
 
     const val TRANSACTION_ID_ARG = "id"
     const val NEW_TRANSACTION_ID = -1L

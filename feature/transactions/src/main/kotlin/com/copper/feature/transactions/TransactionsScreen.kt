@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,6 +37,7 @@ import com.copper.core.designsystem.IndianEnglish
 import com.copper.core.designsystem.LocalMoneyColors
 import com.copper.core.designsystem.TransactionRow
 import com.copper.core.feature.AppNavigator
+import com.copper.core.feature.SharedRoutes
 import java.time.format.DateTimeFormatter
 
 private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", IndianEnglish)
@@ -44,11 +46,13 @@ private val DAY = DateTimeFormatter.ofPattern("EEE, d MMM", IndianEnglish)
 @Composable
 internal fun TransactionsRoute(navigator: AppNavigator, viewModel: TransactionsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val showSearch by viewModel.showSearch.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize()) {
         state?.let { s ->
             TransactionsScreen(
                 state = s,
                 zone = viewModel.zone,
+                onSearch = { navigator.open(SharedRoutes.SEARCH) }.takeIf { showSearch },
                 onPrevious = viewModel::previousMonth,
                 onNext = viewModel::nextMonth,
                 onOpen = { navigator.openTransactionEditor(it) },
@@ -69,6 +73,7 @@ internal fun TransactionsRoute(navigator: AppNavigator, viewModel: TransactionsV
 private fun TransactionsScreen(
     state: MonthListState,
     zone: java.time.ZoneId,
+    onSearch: (() -> Unit)?,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onOpen: (Long) -> Unit,
@@ -79,6 +84,7 @@ private fun TransactionsScreen(
         contentPadding = PaddingValues(bottom = 96.dp),
     ) {
         item(key = "header") {
+            if (onSearch != null) TitleWithSearch(onSearch)
             MonthHeader(state, onPrevious, onNext)
         }
         if (state.days.isEmpty()) {
@@ -108,6 +114,21 @@ private fun TransactionsScreen(
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun TitleWithSearch(onSearch: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 24.dp, end = 8.dp, top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.transactions_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+        IconButton(onClick = onSearch) {
+            Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.transactions_search))
         }
     }
 }

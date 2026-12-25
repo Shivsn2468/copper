@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="insights_title">Spending by category</string>
-    <string name="insights_feature_description">Shows how much went to each category in any month or a whole year. Opens from \"Where it went\" on Home.</string>
+    <string name="insights_feature_description">Shows how much went to each category, and who you paid most, in any month, three months or a year. Opens from \"Where it went\" on Home.</string>
     <string name="insights_back">Back</string>
     <string name="insights_month">Month</string>
+    <string name="insights_three_months">3 months</string>
+    <!-- Three months: "October – December 2026", or "November 2026 – January 2027" -->
+    <string name="insights_period_range">%1$s – %2$s</string>
     <string name="insights_year">Year</string>
     <string name="insights_previous">Earlier</string>
     <string name="insights_next">Later</string>
@@ -11,6 +14,13 @@
     <string name="insights_received">Received</string>
     <string name="insights_credit_amount">+%1$s</string>
     <string name="insights_categories">Categories</string>
+    <string name="insights_payees">Paid most to</string>
+    <string name="insights_payees_all">Show all %1$d</string>
+    <string name="insights_payees_fewer">Show fewer</string>
+    <plurals name="insights_payee_payments">
+        <item quantity="one">%1$d payment</item>
+        <item quantity="other">%1$d payments</item>
+    </plurals>
     <string name="insights_months">Month by month</string>
     <string name="insights_payments">Payments</string>
     <string name="insights_none">Nothing spent here.</string>

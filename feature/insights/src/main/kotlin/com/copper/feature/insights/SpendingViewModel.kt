@@ -31,17 +31,19 @@ import javax.inject.Inject
 internal data class SpendingState(
     val period: SpendingPeriod,
     val hasNext: Boolean,
-    /** The category you tapped, or null for all of them. */
-    val chosen: ChosenCategory?,
-    /** Of everything, or of the chosen category only. */
+    /** The category or payee you tapped, or null for everything. */
+    val chosen: Chosen?,
+    /** Of everything, or of what is chosen only. */
     val totals: Totals,
-    /** The month before, or the same days of it; null for a year, or when nothing is saved for that month. */
+    /** The month before, or the same days of it; null for a longer period, for a payee, or when nothing is saved for that month. */
     val comparison: Comparison?,
-    /** Every category, largest first; empty while one is chosen. */
+    /** Every category, largest first; empty while something is chosen. */
     val byCategory: List<CategorySpend>,
-    /** Each month, for a year; empty for a single month. */
+    /** Every shop or person paid, largest first; empty while something is chosen. */
+    val byPayee: List<PayeeSpend>,
+    /** Each month, for three months or a year; empty for a single month. */
     val byMonth: List<MonthSpend>,
-    /** The chosen category's payments; empty while none is chosen. */
+    /** The payments of what is chosen; empty while nothing is. */
     val days: List<DayGroup>,
     val accounts: Map<Long, Account>,
     val categories: Map<Long, Category>,
@@ -56,7 +58,7 @@ internal class SpendingViewModel @Inject constructor(private val repository: Led
     private val today = LocalDate.now(zone)
     private val thisMonth = YearMonth.from(today)
     private val period = MutableStateFlow<SpendingPeriod>(SpendingPeriod.Month(thisMonth))
-    private val chosen = MutableStateFlow<ChosenCategory?>(null)
+    private val chosen = MutableStateFlow<Chosen?>(null)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val periodItems = period.flatMapLatest { p ->
@@ -72,7 +74,9 @@ internal class SpendingViewModel @Inject constructor(private val repository: Led
         repository.observeCategories(),
     ) { (p, all, earlier), choice, accounts, categories ->
         val items = if (choice == null) all else all.spentOn(choice)
-        val comparison = (p as? SpendingPeriod.Month)?.let { compare(earlier, it.month.earlierDays(today), zone) }
+        val comparison = (p as? SpendingPeriod.Month)
+            ?.takeIf { choice !is ChosenPayee }
+            ?.let { compare(earlier, it.month.earlierDays(today), zone) }
         SpendingState(
             period = p,
             hasNext = p.hasNext(thisMonth),
@@ -80,7 +84,12 @@ internal class SpendingViewModel @Inject constructor(private val repository: Led
             totals = items.totals(),
             comparison = comparison,
             byCategory = if (choice == null) items.spendingByCategory().withEarlier(comparison) else emptyList(),
-            byMonth = if (p is SpendingPeriod.Year) items.spentByMonth(p.year, thisMonth, zone) else emptyList(),
+            byPayee = if (choice == null) items.spendingByPayee() else emptyList(),
+            byMonth = when (p) {
+                is SpendingPeriod.Month -> emptyList()
+                is SpendingPeriod.ThreeMonths -> items.spentIn((2L downTo 0L).map(p.last::minusMonths), zone)
+                is SpendingPeriod.Year -> items.spentByMonth(p.year, thisMonth, zone)
+            },
             days = if (choice == null) emptyList() else items.byDay(zone),
             accounts = accounts.associateBy { it.id },
             categories = categories.associateBy { it.id },
@@ -94,9 +103,11 @@ internal class SpendingViewModel @Inject constructor(private val repository: Led
 
     fun previous() = period.update { it.previous() }
 
-    fun next() = period.update { if (it.hasNext(thisMonth)) it.next() else it }
+    fun next() = period.update { it.nextUpTo(thisMonth) }
 
     fun showYear() = period.update { it.toYear() }
+
+    fun showThreeMonths() = period.update { SpendingPeriod.ThreeMonths(it.toMonth(thisMonth).month) }
 
     fun showMonth() = period.update { it.toMonth(thisMonth) }
 
@@ -104,7 +115,7 @@ internal class SpendingViewModel @Inject constructor(private val repository: Led
         period.value = SpendingPeriod.Month(month)
     }
 
-    fun choose(category: ChosenCategory?) {
-        chosen.value = category
+    fun choose(what: Chosen?) {
+        chosen.value = what
     }
 }

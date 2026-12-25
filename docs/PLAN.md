@@ -299,7 +299,7 @@ Read `MEMORY.md` to see where things stand, `PROGRESS.md` for what’s left, and
 2. Have Claude Code plan the task in plan mode, then approve the plan.
 3. Build in small steps. Claude Code runs `gradlew test` and `gradlew assembleDebug` after each step.
 4. Install the build on your phone and check the result yourself.
-5. Run `/wrap-up`. Claude Code ticks off tasks in `PROGRESS.md`, rewrites `MEMORY.md`, logs decisions and the session, then commits and pushes to GitHub. At the end of a phase, tag the commit, e.g. `git tag phase-3`.
+5. Run `/wrap-up`. Claude Code ticks off tasks in `PROGRESS.md`, rewrites `MEMORY.md`, logs decisions and the session, then commits on the laptop. GitHub gets a checked copy when you ask to publish (D-080, D-088). At the end of a phase, tag the commit, e.g. `git tag phase-3`.
 6. Run `/clear` and start the next task in a fresh session.
 
 ### GitHub workflow
@@ -307,7 +307,7 @@ Read `MEMORY.md` to see where things stand, `PROGRESS.md` for what’s left, and
 The code lives in a public GitHub repository (D-080: nothing personal goes in it), so every change is backed up, versioned and easy to undo.
 
 - **Repository:** created in Phase 0. Sign in once with `gh auth login`, after which Claude Code can use Git and the GitHub CLI (`gh`) from your terminal.
-- **One branch per phase:** for example `phase-3-sms`. When the phase works on your phone, Claude Code opens a pull request. You read its summary and merge it into `main`, so `main` always holds a working app.
+- **One branch per phase:** for example `phase-3-sms`. When the phase works on your phone and you say so, Claude Code merges it into `main` on the laptop (D-088), so `main` always holds a working app.
 - **Tags:** each merged phase gets a tag such as `phase-3`, so you can go back to any working version.
 - **GitHub Actions:** every push runs `gradlew test` and builds a debug APK, and a red check means something broke. The APK can be downloaded from the run. Installing from Android Studio stays the main route, though, because installing a downloaded APK may need Google’s developer-verification steps from 2027.
 - **Issues as the backlog:** each bug or new feature idea becomes a GitHub issue labelled `bug`, `feature` or `parser`. Adding or dropping a feature starts as an issue, which keeps `PLAN.md` and `PROGRESS.md` in step.

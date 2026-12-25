@@ -8,3 +8,4 @@ One line per session. The detailed log up to 25 December 2026 is kept privately.
 - 2026-12-25: New public repository with a fresh history and nothing personal in it (D-080, GUARDRAILS 10).
 - 2026-12-25: "Spending by category" compares each month with the one before (D-081). 151 unit tests pass; confirmed by the owner on the phone.
 - 2026-12-25: Phase 7 built: budgets, alerts at 80% and 100%, optional carry-over, first database migration (D-082 to D-087). 182 unit tests and 3 on-device tests pass; installed on the phone, Home's amounts unchanged. The owner confirmed the 80% alert on the phone.
+- 2026-12-25: Phase 6 on branch `phase-6-insights`: "Paid most to", three months, search with filters, CSV export (D-089 to D-092). 206 unit tests pass. Totals compared on the phone at the owner's request; the owner confirmed the CSV on the phone. Phases 4 to 7 so far merged into `main` on the laptop. Notes and settings now name the public repository as the only one (D-088).

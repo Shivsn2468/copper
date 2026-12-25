@@ -2,7 +2,7 @@
 
 *A plain-English guide to the app we are building, for someone making an app for the first time.
 Claude Code updates it at the end of every session. Last updated: 25 December 2026 (sorting into
-categories, spending by category and comparing months are done; budgets with alerts work too).*
+categories, spending by category, budgets, search and saving a list as a file are on your phone).*
 
 ---
 
@@ -46,7 +46,7 @@ are caught before anything reaches your phone.
 | **Gradle** | The baker that follows the recipe. It downloads libraries, compiles the code, runs the tests and produces the APK. | Turns our text files into an app. |
 | **adb** (Android Debug Bridge) | The cable's translator: lets the laptop talk to your phone over USB. | Installs the app and runs tests on the phone. |
 | **Git** | A time machine for the project. Every saved version (a **commit**) can be looked at or restored later. | Nothing is ever truly lost, and mistakes can be undone. |
-| **GitHub** | An online copy of the project. The full history is in a private repository; a clean copy anyone can read is at github.com/Shivsn2468/copper. | Backup, and the robot builder below. |
+| **GitHub** | An online copy of the project that anyone can read, at github.com/Shivsn2468/copper. It gets a clean copy of the files when you ask to publish; the full history is on your laptop only. | A copy of the latest published files, and the robot builder below. |
 | **GitHub Actions** | A robot on GitHub that rebuilds and tests the app every time we upload changes. A green tick means "still works"; a red cross means "something broke". | Catches problems even if we forget to test. |
 | **Claude Code** | Me: the assistant writing the code, running the builds and keeping these documents up to date. | Does the typing; you make the decisions. |
 
@@ -102,8 +102,9 @@ below it, never the ones beside it. That keeps each feature removable without br
       └── core/model             the basic ideas: money, transaction, account, category
 
  feature/sorting        puts payments into categories, and remembers your choices
- feature/insights       adds up spending by category for a month or a year
+ feature/insights       adds up spending by category and by who you paid
  feature/budgets        monthly limits, and an alert when one is nearly used up
+ feature/search         finds payments, and saves a list as a file
  capture/sms            reads bank SMS and says what each one means
  capture/notifications  listens to the six payment apps' notifications (Phase 4)
 ```
@@ -253,7 +254,7 @@ Plain Kotlin with no Android in it, so it's quick to test.
 
 | File | What it does |
 | --- | --- |
-| `TransactionsScreen.kt` | The Transactions tab: one month at a time (arrows to move), its totals, and every entry grouped by day. |
+| `TransactionsScreen.kt` | The Transactions tab: one month at a time (arrows to move), its totals, and every entry grouped by day. The magnifying glass opens search. |
 | `TransactionsViewModel.kt` | The helper behind it: which month you're looking at, and its entries. |
 | `EditorScreen.kt` | The add/edit screen: amount, Spent or Received, account, category, date and time, who you paid, a note, Save, and Delete (with a "are you sure?" question). |
 | `EditorViewModel.kt` | The helper behind it: loads an entry to edit, saves, deletes. A new entry can arrive already filled in: account, category, amount, spent or received, and note (from the quick-add sheet's "More"). |
@@ -303,12 +304,24 @@ the encrypted database.
 
 | File | What it does |
 | --- | --- |
-| `Spending.kt` | The sums: which days a month or year covers, what was spent in each month, and each category's share. Plain logic, tested. |
+| `Spending.kt` | The sums: which days a month, three months or a year covers, what was spent in each month, and each category's share. Plain logic, tested. |
 | `Comparison.kt` | Works out which days of last month to compare with, and how much was spent then in each category. Plain logic, tested. |
-| `SpendingViewModel.kt` | The helper behind the screen: remembers the month or year and the category you picked, and reads those payments. |
+| `Payees.kt` | Adds up what each shop or person was paid. Plain logic, tested. |
+| `SpendingViewModel.kt` | The helper behind the screen: remembers the period and the category or name you picked, and reads those payments. |
 | `SpendingScreen.kt` | The "Spending by category" screen. |
 | `InsightsFeature.kt` | Plugs it into the app, with its switch in Settings. |
 | `res/values/strings.xml` | The screen's words. |
+
+### `feature/search` – finding payments, and saving a list as a file
+
+| File | What it does |
+| --- | --- |
+| `SearchFilters.kt` | Decides which payments match what you typed and the filters you set. Plain logic, tested. |
+| `CsvFile.kt` | Turns a list of payments into the text of a CSV file. Plain logic, tested. |
+| `SearchViewModel.kt` | The helper behind the screen: reads your payments, applies the filters, and writes the file to the place you chose. |
+| `SearchScreen.kt` | The search screen: the box, the filter buttons, the totals, the list, and "Save as file" with its warning. |
+| `SearchFeature.kt` | Plugs it into the app, with its switch in Settings. |
+| `res/values/strings.xml` | The screen's words, and the column names in the file. |
 
 ### `feature/budgets` – monthly limits and alerts
 
@@ -376,7 +389,7 @@ its own sums. If any check fails, the build stops.
 
 | Kind | Where it runs | What ours check |
 | --- | --- | --- |
-| Unit tests (182) | On the laptop, and on GitHub after every upload | Money formatting and reading typed amounts; category colours are readable; month boundaries at midnight; grouping by day in Indian time; totals and "Where it went" ignore transfers and ignored entries; locking the key and spotting tampering; the database saves and reads every field; every app-lock rule; settings are saved and read back; the add/edit form keeps what it should when you edit. *New in Phase 2:* the widget's "Cash today" counts only today's cash spending; its buttons pick your most-used categories and fill gaps sensibly; the ledger rings its bell after each save and delete (and a broken listener can't spoil a save); feature switches are saved; the quick-add sheet saves cash entries timed now with the right category, refuses ₹0 and amounts over ₹10 crore, and hands what you typed to the full add screen. *New in task 3:* cash in hand adds money in and takes money out, counts ATM withdrawals and skips ignored entries and other accounts; a cash count always makes the balance exactly what you counted (₹0 included); ATM withdrawals are saved as transfers with no category. *New in Phase 3:* every one of the 57 masked bank SMS in `samples/` reads exactly as expected (amount, direction, method, who with, reference); every sample has an expected answer, so a new sample without one fails; OTPs are skipped even when they mention money; unknown money messages are "unrecognised"; only `KOTAKB` and `FEDBNK` senders are read. A payment SMS becomes one entry timed when it arrived; the same SMS seen twice, or a payment already saved (same UPI number, or same amount within 2 minutes), adds nothing; two payments with different UPI numbers both count; an ATM withdrawal adds bank-out and cash-in transfers, skipping the cash side if you added it from the widget that day; a reversal is money in; the "Unrecognised" list shows only bank SMS no reader understood, newest first, and looks back 60 days. *New in Phase 4:* only the six payment apps' exact Android names get through (not look-alikes, not the Kotak or Jupiter apps, not Amazon's other apps); anything that looks like an OTP is dropped wherever it appears in a notification; a notification with no words is ignored; the longer expanded text is used when there is one. *New with sorting:* payments group by payee whatever the spelling; your choice beats the known shops; a spending choice never touches money received; putting a wrong choice right moves only that payee's payments; ordinary names aren't mistaken for shops; one UPI number out of one account and into another is a transfer. *New with budgets:* 80% and 100% are reached exactly there, not a paisa before; each alerts once a month, even if payments are saved at the same moment; older payments never alert and a big import gives one notification; leftovers carry over only when switched on; an alert never shows an amount; updating the old database keeps every row. |
+| Unit tests (206) | On the laptop, and on GitHub after every upload | Money formatting and reading typed amounts; category colours are readable; month boundaries at midnight; grouping by day in Indian time; totals and "Where it went" ignore transfers and ignored entries; locking the key and spotting tampering; the database saves and reads every field; every app-lock rule; settings are saved and read back; the add/edit form keeps what it should when you edit. *New in Phase 2:* the widget's "Cash today" counts only today's cash spending; its buttons pick your most-used categories and fill gaps sensibly; the ledger rings its bell after each save and delete (and a broken listener can't spoil a save); feature switches are saved; the quick-add sheet saves cash entries timed now with the right category, refuses ₹0 and amounts over ₹10 crore, and hands what you typed to the full add screen. *New in task 3:* cash in hand adds money in and takes money out, counts ATM withdrawals and skips ignored entries and other accounts; a cash count always makes the balance exactly what you counted (₹0 included); ATM withdrawals are saved as transfers with no category. *New in Phase 3:* every one of the 57 masked bank SMS in `samples/` reads exactly as expected (amount, direction, method, who with, reference); every sample has an expected answer, so a new sample without one fails; OTPs are skipped even when they mention money; unknown money messages are "unrecognised"; only `KOTAKB` and `FEDBNK` senders are read. A payment SMS becomes one entry timed when it arrived; the same SMS seen twice, or a payment already saved (same UPI number, or same amount within 2 minutes), adds nothing; two payments with different UPI numbers both count; an ATM withdrawal adds bank-out and cash-in transfers, skipping the cash side if you added it from the widget that day; a reversal is money in; the "Unrecognised" list shows only bank SMS no reader understood, newest first, and looks back 60 days. *New in Phase 4:* only the six payment apps' exact Android names get through (not look-alikes, not the Kotak or Jupiter apps, not Amazon's other apps); anything that looks like an OTP is dropped wherever it appears in a notification; a notification with no words is ignored; the longer expanded text is used when there is one. *New with sorting:* payments group by payee whatever the spelling; your choice beats the known shops; a spending choice never touches money received; putting a wrong choice right moves only that payee's payments; ordinary names aren't mistaken for shops; one UPI number out of one account and into another is a transfer. *New with budgets:* 80% and 100% are reached exactly there, not a paisa before; each alerts once a month, even if payments are saved at the same moment; older payments never alert and a big import gives one notification; leftovers carry over only when switched on; an alert never shows an amount; updating the old database keeps every row. *New with search:* three months are whole months, also across a new year; one name in different spellings is added together; every word you type must match; an amount is found with or without paise; the days you choose are both included; the columns in a saved file add up to the totals on the screen; commas and quotes in a name don't break the file, a name can't act as a formula, and UPI numbers stay out. |
 | On-device tests (3) | On your phone over USB | The phone's hardware key works; the database file on the phone is really encrypted and the wrong key is refused; an encrypted old database updates without losing a payment. |
 | You, on the phone | Your hands | The final check for every phase: does it look and behave right? |
 
@@ -710,15 +723,34 @@ sometimes. So this part of Phase 5 came first, using the bank SMS, which nearly 
 
 On Home, next to "Where it went", tap "By month and year".
 
-- **Month or Year:** switch at the top; the arrows go earlier or later.
+- **Month, 3 months or Year:** switch at the top; the arrows go earlier or later. "3 months" is this month and the two
+  before it, so "how much did I spend on food in the last 3 months?" takes 2 taps from Home.
 - **Categories:** every category, biggest first, with its amount and its share of what you spent.
 - **Tap a category** to see its payments. Tap a payment to change it.
 - **More or less than last month** (month view): under the total, and under each category, how much more or less you
   spent. This month is compared with the same days of last month (on the 10th, the 1st to the 10th), so it's fair.
   A finished month is compared with the whole month before. A category you didn't use this month shows ₹0.
-- **Month by month** (year view, below the categories): what you spent each month. Tap one to open it.
+- **Paid most to** (below the categories): the 5 shops or people you paid most, with "Show all" for the rest. Tap a name
+  to see its payments. Payments saved without a name aren't listed here, but they do count in the totals.
+- **Month by month** (3 months and year views, at the bottom): what you spent each month. Tap one to open it.
 
 Only money you spent is split by category. Money between your own accounts isn't counted.
+
+### Search, and saving a list as a file (done, you confirmed it works)
+
+On **Transactions**, tap the magnifying glass.
+
+- **Type** part of a name, a note, a category or an amount. With several words, all of them must match.
+- **Filters** under the box: dates, category (as many as you like), account, and spent or received. Slide the row sideways
+  to see them all. "Clear filters" removes them again.
+- **The totals** at the top are for what was found. Money between your own accounts is listed but not added up.
+- **Save as file** makes a **CSV**: a simple table that Excel and Google Sheets can open. Android's own "save" screen asks
+  where to put it. The file holds exactly the list you see.
+
+**The file is not locked.** Inside Copper your payments are encrypted; in this file anyone can read them. Copper warns you
+each time. Delete the file when you no longer need it, and remember that Google Drive takes it off your phone.
+
+Search only reads your payments. The database wasn't changed for it, and Copper needed no new permission.
 
 ### Budgets and alerts (done, you confirmed the alert arrives)
 
@@ -838,6 +870,11 @@ The full list with reasons is in `docs/DECISIONS.md`.
 | D-085 | Carrying over is a switch on each budget, off at first. | It may suit groceries but not rent. |
 | D-086 | Alerts never show amounts. | Anyone can read a notification; your amounts stay behind the app lock. |
 | D-087 | Budgets stays off until you allow notifications. | It works like Bank SMS: the switch tells the truth. |
+| D-088 | The public GitHub repository is the only one. | You deleted the private one. Older versions hold personal details, so the full history stays on your laptop. |
+| D-089 | "3 months" means the month shown and the two before it, whole months. | It answers "how much on food in the last 3 months?" in 2 taps. |
+| D-090 | "Paid most to" lists people as well as shops, by name. | It shows where the money really goes. |
+| D-091 | Search looks through your payments in the phone's memory and leaves the database alone. | Fast enough, and no risk to your entries. |
+| D-092 | A list can be saved as a CSV file, with a warning each time. | Useful in Excel, but the file isn't locked, and you should know that before saving. |
 
 ---
 
@@ -845,12 +882,13 @@ The full list with reasons is in `docs/DECISIONS.md`.
 
 - A **commit** is a saved snapshot with a message saying what changed. We commit after each small step.
 - A **branch** is a separate line of work. `main` is the version that always works. Each phase is built on
-  its own branch (`phase-4-upi` next) so half-finished work never breaks `main`.
-- A **pull request (PR)** asks to bring a branch's work into `main`. You read the summary and press
-  **Merge** on GitHub. Pull requests, branches and tags are in the private repository.
-- A **tag** is a bookmark on a commit. `phase-0` to `phase-3` mark the finished phases, so we can always go back to them.
-- **Pushing** uploads commits to GitHub; the robot then builds and tests them.
-- **Publishing** is separate. The public repository never gets our working history, only a clean copy of the files:
+  its own branch (such as `phase-6-insights`) so half-finished work never breaks `main`.
+- **Merging** brings a finished branch's work into `main`. I do it on the laptop when you agree. (Phases 1 to 3 used
+  **pull requests** on GitHub, in a private repository you have since deleted.)
+- A **tag** is a bookmark on a commit. `phase-0` to `phase-3`, `phase-6` and `phase-7` mark the finished phases, so we can always go back to them.
+- Commits, branches, tags and the full history are **only on your laptop**. If it broke, GitHub would have just the last
+  published files, so a backup on a USB drive is a good idea.
+- **Publishing** is how work reaches GitHub, only when you ask. GitHub never gets our working history, only a clean copy of the files:
   `tools/privacy/publish.sh` checks them for personal details, makes one commit and uploads it.
 
 ### Why the app must be installed from the laptop
@@ -877,10 +915,10 @@ are still useful as a check that the build works.
 | 1 – Core ledger and security | **Done, tagged `phase-1`.** All six tasks work on your phone, and entries survive closing and reopening Copper |
 | 2 – Cash widget | **Done, tagged `phase-2`.** All three tasks work on your phone, and "button, amount, ✓" takes 3 taps with Home updating at once |
 | 3 – Bank SMS capture | **Done, tagged `phase-3`**. All five tasks work on your phone, and a real ₹1 payment showed within 5 seconds |
-| 4 – UPI notifications and duplicate check | **Started, now paused** on branch `phase-4-upi`. Task 1 (the notification listener) works on your phone |
+| 4 – UPI notifications and duplicate check | **Started, now paused.** Task 1 (the notification listener) works on your phone |
 | 5 – Categorisation | **Started early:** sorting by payee and known shops is on your phone, and you said the amounts look right |
-| 6 – Insights and search | **Started early:** "Spending by category" is done and confirmed |
-| 7 – Budgets and alerts | **Done.** You confirmed the 80% alert on your phone |
+| 6 – Insights and search | **Done, tagged `phase-6`:** spending by category, "Paid most to", 3 months, search, and saving a list as a file. You confirmed it on your phone |
+| 7 – Budgets and alerts | **Done, tagged `phase-7`.** You confirmed the 80% alert on your phone |
 | 8 – 11 | Not started |
 
 For the exact checklist, see `docs/PROGRESS.md`.
@@ -897,6 +935,7 @@ For the exact checklist, see `docs/PROGRESS.md`.
 | **Build** | Turning the code into an APK. "The build passes" means it worked and all tests passed. |
 | **Commit** | A saved snapshot of the project in Git. |
 | **Compile** | Translating code into something the phone can run. Part of the build. |
+| **CSV** | A simple table saved as plain text, one line per row. Excel and Google Sheets can open it. It is not locked. |
 | **Database** | A structured file for storing lots of data and searching it quickly. |
 | **Debug build** | A version for testing, not for sharing. Ours are all debug builds until Phase 11. |
 | **Dependency** | A library or box that another box needs. |
@@ -913,7 +952,7 @@ For the exact checklist, see `docs/PROGRESS.md`.
 | **Notification access** | A special Android setting that lets an app see other apps' notifications. Only you can turn it on, on Android's own settings page, and you can turn it off there at any time. |
 | **Paise** | 1/100 of a rupee. Copper stores every amount in paise. |
 | **Permission** | Something an app must ask Android for, such as reading SMS. Copper asks for as few as possible. |
-| **Push** | Uploading commits to GitHub. |
+| **Push** | Uploading to GitHub. We only do it by publishing a clean copy. |
 | **Repository (repo)** | The project folder tracked by Git, and its copy on GitHub. |
 | **SDK** | A kit of tools and libraries for building on a platform. |
 | **Seeding** | Putting starting data (default accounts, categories) into a new database. |
