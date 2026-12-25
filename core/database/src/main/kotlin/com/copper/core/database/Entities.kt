@@ -7,6 +7,7 @@ import com.copper.core.model.AccountKind
 import com.copper.core.model.CategoryKind
 import com.copper.core.model.DefaultCategory
 import com.copper.core.model.Direction
+import com.copper.core.model.Repeats
 import com.copper.core.model.RuleOrigin
 import com.copper.core.model.RuleType
 import com.copper.core.model.TransactionSource
@@ -90,4 +91,49 @@ data class BudgetAlertEntity(
     val categoryId: Long,
     val month: Int,
     val percent: Int,
+)
+
+/** A subscription or bill. [fromMonth] is the first month it is due in, kept as 202612. */
+@Entity(tableName = "bills")
+data class BillEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long,
+    val name: String,
+    val amountPaise: Long?,
+    val amountChanges: Boolean,
+    val repeats: Repeats,
+    val fromMonth: Int,
+    val dueDay: Int,
+    val categoryId: Long?,
+    val payee: String?,
+    val remindDays: Int,
+)
+
+/**
+ * What happened to a bill in one due month. The amount and payee the bill had before a payment
+ * changed them are kept, so undoing a wrong match puts them back.
+ */
+@Entity(tableName = "bill_months", primaryKeys = ["billId", "month"])
+data class BillMonthEntity(
+    val billId: Long,
+    val month: Int,
+    /** Days since 1 January 1970; null while unpaid. */
+    val paidOnDay: Long?,
+    val transactionId: Long?,
+    val reminded: Boolean,
+    val amountBeforePaise: Long?,
+    val payeeBefore: String?,
+)
+
+/** "Not this payment": it is never matched to this bill again. */
+@Entity(tableName = "bill_rejections", primaryKeys = ["billId", "transactionId"])
+data class BillRejectionEntity(
+    val billId: Long,
+    val transactionId: Long,
+)
+
+/** A name whose repeating payments you don't want suggested. */
+@Entity(tableName = "dismissed_repeats")
+data class DismissedRepeatEntity(
+    @PrimaryKey val payeeKey: String,
+    val name: String,
 )

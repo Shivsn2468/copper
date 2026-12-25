@@ -27,6 +27,8 @@ android {
     buildFeatures {
         compose = true
     }
+    // The daily job's tests start a real WorkManager on the laptop.
+    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 dependencies {
@@ -44,6 +46,7 @@ dependencies {
     implementation(project(":feature:sorting"))
     implementation(project(":feature:insights"))
     implementation(project(":feature:budgets"))
+    implementation(project(":feature:bills"))
     implementation(project(":feature:search"))
 
     implementation(libs.androidx.activity.compose)
@@ -51,4 +54,12 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    implementation(libs.androidx.work.runtime)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.work.testing)
+    testImplementation(libs.androidx.datastore.preferences)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bills_title">Bills</string>
+    <string name="bills_feature_description">Finds subscriptions, keeps your bills with their due dates, and reminds you before each one. The reminder shows the bill\'s name, never the amount.</string>
+    <string name="bills_back">Back</string>
+
+    <!-- Suggestions -->
+    <string name="bills_suggested">Do these repeat?</string>
+    <string name="bills_suggested_detail">Copper saw regular payments. Add the ones that are bills or subscriptions.</string>
+    <!-- An amount, e.g. "₹199 every month" -->
+    <string name="bills_every_month">%1$s every month</string>
+    <string name="bills_every_year">%1$s every year</string>
+    <!-- How many payments, and the date of the newest one -->
+    <plurals name="bills_seen">
+        <item quantity="one">%1$d payment, last on %2$s</item>
+        <item quantity="other">%1$d payments, last on %2$s</item>
+    </plurals>
+    <string name="bills_confirm">Add</string>
+    <string name="bills_dismiss">Dismiss</string>
+    <!-- A payee and an amount -->
+    <string name="bills_confirm_label">Add %1$s</string>
+    <string name="bills_dismiss_label">Dismiss %1$s</string>
+    <string name="bills_dismissed">Dismissed</string>
+    <string name="bills_bring_back">Bring back</string>
+
+    <!-- "Is this Rent?" and "₹900 to Test Shop on 5 January" -->
+    <string name="bills_question">Is this %1$s?</string>
+    <string name="bills_question_detail">%1$s to %2$s on %3$s. The amount is different from usual.</string>
+    <string name="bills_yes">Yes</string>
+    <string name="bills_no">No</string>
+
+    <!-- The list -->
+    <string name="bills_yours">Your bills</string>
+    <string name="bills_empty_title">No bills yet</string>
+    <string name="bills_empty_body">Add rent, an EMI, electricity or a phone recharge, and Copper reminds you before it is due.</string>
+    <string name="bills_add">Add a bill</string>
+    <string name="bills_due">Due on %1$s</string>
+    <string name="bills_due_today">Due today</string>
+    <string name="bills_due_tomorrow">Due tomorrow</string>
+    <string name="bills_was_due">Was due on %1$s</string>
+    <!-- Paid date, then the next due date -->
+    <string name="bills_paid_next">Paid on %1$s. Next on %2$s</string>
+    <string name="bills_amount_varies">Varies</string>
+    <string name="bills_check_now">Check reminders now</string>
+    <string name="bills_check_detail">Copper does this by itself once a day, at about 9 in the morning.</string>
+    <string name="bills_check_none">No new reminder is due today.</string>
+    <string name="bills_check_off">Android isn\'t letting Copper show notifications.</string>
+    <plurals name="bills_check_shown">
+        <item quantity="one">%1$d reminder shown.</item>
+        <item quantity="other">%1$d reminders shown.</item>
+    </plurals>
+
+    <!-- Add and edit -->
+    <string name="bills_edit_title">Edit bill</string>
+    <string name="bills_close">Close</string>
+    <string name="bills_name">Name</string>
+    <string name="bills_name_error">Enter a name, such as Rent</string>
+    <string name="bills_amount">Amount</string>
+    <string name="bills_amount_usual">Usual amount (optional)</string>
+    <string name="bills_amount_error">Enter an amount, such as 500</string>
+    <string name="bills_changes">The amount changes</string>
+    <string name="bills_changes_detail">For electricity and the like: a payment of any amount can pay it.</string>
+    <string name="bills_repeats">Repeats</string>
+    <string name="bills_monthly">Every month</string>
+    <string name="bills_yearly">Every year</string>
+    <string name="bills_month">Month</string>
+    <string name="bills_day">Due day</string>
+    <string name="bills_day_detail">1 to 31. In a shorter month it is due on the last day.</string>
+    <string name="bills_day_error">Enter a day from 1 to 31</string>
+    <string name="bills_remind">Remind me</string>
+    <string name="bills_remind_same_day">On the day</string>
+    <plurals name="bills_remind_before">
+        <item quantity="one">%1$d day before</item>
+        <item quantity="other">%1$d days before</item>
+    </plurals>
+    <string name="bills_category">Category</string>
+    <string name="bills_payee">Ticked when you pay %1$s</string>
+    <string name="bills_payee_none">Mark it as paid once and pick the payment. After that, Copper ticks it by itself.</string>
+    <string name="bills_payee_forget">Forget</string>
+    <string name="bills_save">Save</string>
+    <string name="bills_remove">Remove</string>
+    <string name="bills_remove_title">Remove this bill?</string>
+    <string name="bills_remove_body">Reminders stop. Your payments stay as they are.</string>
+    <string name="bills_cancel">Cancel</string>
+
+    <!-- Paid or not -->
+    <string name="bills_mark_paid">Mark as paid</string>
+    <string name="bills_paid_how">How was it paid?</string>
+    <string name="bills_paid_other">Another way, for example in cash</string>
+    <!-- An amount and a payee, then a date -->
+    <string name="bills_paid_choice">%1$s · %2$s</string>
+    <string name="bills_no_name">No name</string>
+    <string name="bills_paid_on">Paid on %1$s</string>
+    <string name="bills_paid_by_hand">You marked it as paid.</string>
+    <string name="bills_not_this">Not this payment</string>
+    <string name="bills_not_paid">Not paid</string>
+
+    <!-- Reminders. No amounts: a notification can be read without unlocking Copper. -->
+    <string name="bills_channel">Bill reminders</string>
+    <string name="bills_channel_description">Before a bill or subscription is due</string>
+    <string name="bills_reminder_on">%1$s is due on %2$s</string>
+    <string name="bills_reminder_tomorrow">%1$s is due tomorrow</string>
+    <string name="bills_reminder_today">%1$s is due today</string>
+    <string name="bills_reminder_was">%1$s was due on %2$s</string>
+    <string name="bills_reminder_tap">Tap to see your bills.</string>
+    <!-- What a locked phone shows when it hides private notifications -->
+    <string name="bills_reminder_public">Bill reminder</string>
+</resources>

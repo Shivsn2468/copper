@@ -98,7 +98,7 @@ The app should be close to invisible in Android’s battery stats. It runs no se
 - **SMS:** a manifest-registered receiver for `SMS_RECEIVED`. Android starts the app only when a message arrives. The receiver checks the sender ID first and drops anything that isn’t from a bank.
 - **Notifications:** the notification listener is bound by the system, not run by the app. Its first line checks the package name, so non-payment notifications cost almost nothing.
 - **Quick hand-off:** parsing and saving run in a short coroutine. Nothing waits on a timer or keeps the phone awake.
-- **One daily job:** a single WorkManager job, run once a day while the phone is idle, checks budgets, upcoming bills and lending reminders together.
+- **One daily job:** a single WorkManager job, run once a day at about 9 in the morning (D-100), checks budgets, upcoming bills and lending reminders together.
 - **Widget without polling:** the Glance widget has `updatePeriodMillis="0"` and refreshes only when a transaction is saved.
 - **No network, no location, no sync:** these are the usual causes of battery drain, and the app has none of them.
 - **Dark theme:** follows the system. Dark mode is there for comfort only.

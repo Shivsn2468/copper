@@ -1,12 +1,15 @@
 package com.copper.core.database
 
 import com.copper.core.model.Account
+import com.copper.core.model.Bill
+import com.copper.core.model.BillMonth
 import com.copper.core.model.Budget
 import com.copper.core.model.Category
 import com.copper.core.model.Money
 import com.copper.core.model.Rule
 import com.copper.core.model.Transaction
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 
 internal fun AccountEntity.toModel() = Account(id = id, key = key, name = name, kind = kind)
@@ -77,9 +80,11 @@ internal fun Rule.toEntity() = RuleEntity(
 /** December 2026 is kept as 202612: easy to read, and it sorts in the right order. */
 internal fun YearMonth.toStored(): Int = year * 100 + monthValue
 
+internal fun Int.toYearMonth(): YearMonth = YearMonth.of(this / 100, this % 100)
+
 internal fun BudgetEntity.toModel() = Budget(
     categoryId = categoryId,
-    from = YearMonth.of(fromMonth / 100, fromMonth % 100),
+    from = fromMonth.toYearMonth(),
     limit = Money(limitPaise),
     rollover = rollover,
 )
@@ -89,4 +94,38 @@ internal fun Budget.toEntity() = BudgetEntity(
     fromMonth = from.toStored(),
     limitPaise = limit.paise,
     rollover = rollover,
+)
+
+internal fun BillEntity.toModel() = Bill(
+    id = id,
+    name = name,
+    amount = amountPaise?.let(::Money),
+    amountChanges = amountChanges,
+    repeats = repeats,
+    from = fromMonth.toYearMonth(),
+    dueDay = dueDay,
+    categoryId = categoryId,
+    payee = payee,
+    remindDays = remindDays,
+)
+
+internal fun Bill.toEntity() = BillEntity(
+    id = id,
+    name = name,
+    amountPaise = amount?.paise,
+    amountChanges = amountChanges,
+    repeats = repeats,
+    fromMonth = from.toStored(),
+    dueDay = dueDay,
+    categoryId = categoryId,
+    payee = payee,
+    remindDays = remindDays,
+)
+
+internal fun BillMonthEntity.toModel() = BillMonth(
+    billId = billId,
+    month = month.toYearMonth(),
+    paidOn = paidOnDay?.let(LocalDate::ofEpochDay),
+    transactionId = transactionId,
+    reminded = reminded,
 )

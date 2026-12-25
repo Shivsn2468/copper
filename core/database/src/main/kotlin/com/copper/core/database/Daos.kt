@@ -121,3 +121,55 @@ interface BudgetDao {
     @Query("DELETE FROM budget_alerts WHERE categoryId = :categoryId")
     suspend fun deleteAlerts(categoryId: Long)
 }
+
+@Dao
+interface BillDao {
+    @Query("SELECT * FROM bills ORDER BY id")
+    fun observeAll(): Flow<List<BillEntity>>
+
+    @Query("SELECT * FROM bill_months")
+    fun observeMonths(): Flow<List<BillMonthEntity>>
+
+    @Query("SELECT * FROM bill_rejections")
+    fun observeRejections(): Flow<List<BillRejectionEntity>>
+
+    @Query("SELECT * FROM dismissed_repeats ORDER BY name")
+    fun observeDismissed(): Flow<List<DismissedRepeatEntity>>
+
+    @Query("SELECT * FROM bills WHERE id = :id")
+    suspend fun get(id: Long): BillEntity?
+
+    @Insert
+    suspend fun insert(bill: BillEntity): Long
+
+    /** Returns the number of rows changed: 0 means the bill no longer exists. */
+    @Update
+    suspend fun update(bill: BillEntity): Int
+
+    @Query("SELECT * FROM bill_months WHERE billId = :billId AND month = :month")
+    suspend fun month(billId: Long, month: Int): BillMonthEntity?
+
+    @Query("SELECT COUNT(*) FROM bill_months WHERE billId = :billId AND month > :month AND paidOnDay IS NOT NULL")
+    suspend fun paidAfter(billId: Long, month: Int): Int
+
+    @Upsert
+    suspend fun putMonth(month: BillMonthEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun reject(rejection: BillRejectionEntity)
+
+    @Upsert
+    suspend fun dismiss(repeat: DismissedRepeatEntity)
+
+    @Query("DELETE FROM dismissed_repeats WHERE payeeKey = :payeeKey")
+    suspend fun bringBack(payeeKey: String)
+
+    @Query("DELETE FROM bills WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM bill_months WHERE billId = :billId")
+    suspend fun deleteMonths(billId: Long)
+
+    @Query("DELETE FROM bill_rejections WHERE billId = :billId")
+    suspend fun deleteRejections(billId: Long)
+}

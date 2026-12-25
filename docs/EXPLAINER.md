@@ -1,7 +1,7 @@
 # Copper, explained
 
 *A plain-English guide to the app we are building, for someone making an app for the first time.
-Claude Code updates it at the end of every session. Last updated: 25 December 2026 (the smaller Phase 4: Jupiter notifications and own transfers).*
+Claude Code updates it at the end of every session. Last updated: 25 December 2026 (Phase 8: subscriptions and bills).*
 
 ---
 
@@ -12,7 +12,8 @@ Copper is a money tracker that runs only on your phone. When it is finished it w
 - notice every payment and refund from your Kotak and Jupiter accounts by reading the bank's SMS,
 - notice money received in Jupiter from the Jupiter app's notification, because the bank sends no SMS for it,
 - let you log cash spending from a home-screen widget in two taps,
-- sort everything into categories (Food, Rent, Fuel, …) and show you where your money went.
+- sort everything into categories (Food, Rent, Fuel, …) and show you where your money went,
+- remind you before a subscription or bill is due.
 
 It has **no internet access at all**, so your data can never leave the phone unless you export it yourself.
 
@@ -103,6 +104,7 @@ below it, never the ones beside it. That keeps each feature removable without br
  feature/sorting        puts payments into categories, and remembers your choices
  feature/insights       adds up spending by category and by who you paid
  feature/budgets        monthly limits, and an alert when one is nearly used up
+ feature/bills          finds subscriptions, keeps your bills, and reminds you before each one
  feature/search         finds payments, and saves a list as a file
  capture/sms            reads bank SMS and says what each one means
  capture/notifications  reads "money received" from the Jupiter app's notification (Phase 4)
@@ -163,6 +165,7 @@ You never need to edit these by hand, but here is what they are when you see the
 | `AndroidManifest.xml` | The app's ID card for Android: its name, icon, the screen to open first, and what it may do. It **removes** internet permission, switches off Android's cloud backup, and asks for permission to use the fingerprint prompt. (Since Phase 2, the widget's helper library adds four quiet permissions of its own; see D-040. Since Phase 3, `capture/sms` adds reading and receiving SMS, asked for only when you switch on Bank SMS.) |
 | `CopperApplication.kt` | The very first thing that starts when Copper opens; it switches Hilt on. |
 | `MainActivity.kt` | The window the app lives in. It applies Copper's theme, shows the app, and tells the app lock when you leave and come back. While locked, it puts the lock screen on top. When a widget button opens Copper, it notices which category was tapped and asks for the add screen. |
+| `DailyCheck.kt` | Copper's one **daily job**. Android starts it at about 9 in the morning; it asks each feature that needs it to look at its dates (only Bills so far), plans the next morning, and ends. With no bills there is no job. |
 | `LockScreen.kt` | The "Copper is locked" screen with the Unlock button. It asks for your fingerprint as soon as it appears. |
 | `res/xml/data_extraction_rules.xml` | Tells Android to copy **nothing** of Copper's when backing up or moving to a new phone. |
 | `CopperApp.kt` | The frame around every screen: the bottom bar (Home, Transactions, Settings) and moving between screens. It builds itself from the feature list (features without a screen, like the widget, get no tab), and it carries out "open the editor" when Home or the widget asks, because features never call each other directly. |
@@ -185,6 +188,7 @@ Plain Kotlin with no Android in it, so it's quick to test.
 | `Rule.kt` | How automatic sorting will work in Phase 5, e.g. "Swiggy → Food". |
 | `Person.kt` | Someone you lend to or borrow from (Phase 9). |
 | `Month.kt` | What "this month" means (1st to the last day, Indian time), and how to add up spent and received. |
+| `Bill.kt` | A bill: its name, amount, due day, monthly or yearly, and how early to remind you. Also works out due dates (the 31st in a short month) and which one a payment belongs to. |
 | `Budget.kt` | A monthly limit: for which category (or all spending), from which month, how much, and whether leftovers carry over. |
 | `Otp.kt` | Spots one-time passwords and secret codes ("OTP", "verification code", "do not share"), so bank SMS and payment notifications holding one are dropped before anything reads them. Shared by both capture boxes. Plain logic, tested. |
 | `OwnTransfers.kt` | Spots your own money moving from Kotak to Jupiter: the same amount out of one and into the other within 5 minutes. Plain logic, tested. |
@@ -206,6 +210,7 @@ Plain Kotlin with no Android in it, so it's quick to test.
 | File | What it does |
 | --- | --- |
 | `FeatureEntry.kt` | The shape every feature must have (a name, an icon, its screens if it has any, whether you may switch it off, the Android permissions it needs, and any **special access** such as notification access, which only you can grant on a page of Android's settings), so the app can plug it in or leave it out. It also lists the ways a feature may ask to go somewhere else ("open the editor", "show all transactions", "go back"), so Home can open the editor without knowing where it lives, and the message the widget's quick-add sheet sends ("More") to open Copper's add screen with what you typed already filled in. It also keeps a short list of feature names one feature checks for another (Home asks "is the cash widget switched on?"). |
+| (in the same file) `DailyChecks` | How a feature says "I need the daily job" or "I don't any more". |
 
 ### `core/security` – the keys
 
@@ -229,24 +234,25 @@ Plain Kotlin with no Android in it, so it's quick to test.
 
 | File | What it does |
 | --- | --- |
-| `Entities.kt` | The layout of each table (drawer): accounts, categories, transactions, rules, people, budgets, and the budget alerts already given. |
+| `Entities.kt` | The layout of each table (drawer): accounts, categories, transactions, rules, people, budgets, the budget alerts already given, bills, what happened to each bill in each month, payments you said weren't for a bill, and names you dismissed. |
 | `Daos.kt` | The questions we can ask the cabinet, e.g. "all transactions in this month, newest first", or "every entry ever on the Cash account" (for cash in hand). |
 | `CopperDatabase.kt` | Opens the cabinet with SQLCipher's lock. |
-| `Migrations.kt` | The steps that update an older database without losing anything. The first one adds the two budget tables. |
+| `Migrations.kt` | The steps that update an older database without losing anything. The first one adds the two budget tables, the second one the four bill tables. |
 | `BudgetRepository.kt` | The front desk for budgets: reads and changes limits, and remembers which alerts you already got. It never touches payments. |
+| `BillRepository.kt` | The front desk for bills: adds, changes and removes them, and notes which are paid. It never touches payments. |
 | `Seeding.kt` | Puts the default accounts and categories in on first open, and adds any missing ones later. |
 | `Mapping.kt` | Translates between how data is stored and how the rest of the app uses it. |
 | `LedgerRepository.kt` | The one front desk every feature uses to read or change your transactions. After every save or delete it rings a bell for anyone listening (see the next line). |
 | `LedgerListener.kt` | The "bell": anything outside the app's screens, like the widget, can sign up to hear "the ledger just changed" and refresh itself. This is how Copper updates without checking on a timer. |
 | `DatabaseModule.kt` | Tells Hilt how to unlock and open the database when something asks for it. |
-| `schemas/.../1.json`, `2.json` | Snapshots of each version of the table layout, kept so changes can be tested safely. Version 2 added budgets. |
-| `src/sharedTest/VersionOne.kt` | Builds an old version 1 database for the tests, on the laptop and on the phone. |
+| `schemas/.../1.json` to `3.json` | Snapshots of each version of the table layout, kept so changes can be tested safely. Version 2 added budgets, version 3 bills. |
+| `src/sharedTest/OldVersion.kt` | Builds a database of any older version for the tests, on the laptop and on the phone. |
 
 ### `feature/home` – the Home screen
 
 | File | What it does |
 | --- | --- |
-| `HomeScreen.kt` | Draws Home: this month's spent and received, your **Cash in hand** (only while the cash widget is on), "Where it went" (your top 5 spending categories with bars), a "Budgets" card (while budgets are on), your last 5 entries, and the + button. |
+| `HomeScreen.kt` | Draws Home: this month's spent and received, your **Cash in hand** (only while the cash widget is on), "Where it went" (your top 5 spending categories with bars), a "Budgets" card and a "Bills" card with the next due date (while those are on), your last 5 entries, and the + button. |
 | `HomeViewModel.kt` | The helper behind Home: reads this month's entries and works out the totals, and adds up your cash in hand. It reads the settings to see whether the cash widget is switched on. |
 | `HomeFeature.kt` | Plugs Home into the app. |
 | `res/values/strings.xml` | Home's text. |
@@ -338,6 +344,23 @@ the encrypted database.
 | `res/drawable/ic_budget_alert.xml` | The small coin icon in the status bar. |
 | `res/values/strings.xml` | The screen's and the alerts' words. |
 
+### `feature/bills` – subscriptions and bills
+
+| File | What it does |
+| --- | --- |
+| `RepeatFinder.kt` | Finds payments that repeat every month or year. Plain logic, tested. |
+| `BillMatching.kt` | Decides which payment pays which bill, when to ask you instead, and which reminders are due. Plain logic, tested. |
+| `BillForm.kt` | Checks what you type on the add/edit screen. |
+| `BillKeeper.kt` | Hears the ledger's "bell" and ticks off paid bills, and gives reminders when the daily job asks. Also carries out what you tap. |
+| `BillNotifications.kt` | Shows a reminder: name and date, never the amount. |
+| `BillsViewModel.kt` | The helper behind both screens. |
+| `BillsScreen.kt` | The "Bills" screen: your bills, suggestions, questions and dismissed names. |
+| `BillEditor.kt` | The screen to add, change or remove a bill. |
+| `BillsFeature.kt` | Plugs it into the app, with its switch in Settings. |
+| `AndroidManifest.xml` | Asks for Android's permission to show notifications. |
+| `res/drawable/ic_bill_reminder.xml` | The small calendar icon in the status bar. |
+| `res/values/strings.xml` | The screens' and the reminders' words. |
+
 ### `capture/sms` – the bank SMS readers
 
 | File | What it does |
@@ -392,8 +415,8 @@ its own sums. If any check fails, the build stops.
 
 | Kind | Where it runs | What ours check |
 | --- | --- | --- |
-| Unit tests (224) | On the laptop, and on GitHub after every upload | Money formatting and reading typed amounts; category colours are readable; month boundaries at midnight; grouping by day in Indian time; totals and "Where it went" ignore transfers and ignored entries; locking the key and spotting tampering; the database saves and reads every field; every app-lock rule; settings are saved and read back; the add/edit form keeps what it should when you edit. *New in Phase 2:* the widget's "Cash today" counts only today's cash spending; its buttons pick your most-used categories and fill gaps sensibly; the ledger rings its bell after each save and delete (and a broken listener can't spoil a save); feature switches are saved; the quick-add sheet saves cash entries timed now with the right category, refuses ₹0 and amounts over ₹10 crore, and hands what you typed to the full add screen. *New in task 3:* cash in hand adds money in and takes money out, counts ATM withdrawals and skips ignored entries and other accounts; a cash count always makes the balance exactly what you counted (₹0 included); ATM withdrawals are saved as transfers with no category. *New in Phase 3:* every one of the 57 masked bank SMS in `samples/` reads exactly as expected (amount, direction, method, who with, reference); every sample has an expected answer, so a new sample without one fails; OTPs are skipped even when they mention money; unknown money messages are "unrecognised"; only `KOTAKB` and `FEDBNK` senders are read. A payment SMS becomes one entry timed when it arrived; the same SMS seen twice, or a payment already saved (same UPI number, or same amount within 2 minutes), adds nothing; two payments with different UPI numbers both count; an ATM withdrawal adds bank-out and cash-in transfers, skipping the cash side if you added it from the widget that day; a reversal is money in; the "Unrecognised" list shows only bank SMS no reader understood, newest first, and looks back 60 days. *New in Phase 4:* only the Jupiter app gets through (not look-alikes, not the Kotak app, not payment apps); the masked Jupiter sample reads as expected and other wordings are ignored; the same notification twice, or a bank SMS for the same money, adds nothing; Kotak out and Jupiter in within 5 minutes become a transfer in either order, but not for a shop, a sorted payee or an ATM withdrawal; a match you undo stays undone; anything that looks like an OTP is dropped wherever it appears in a notification; a notification with no words is ignored; the longer expanded text is used when there is one. *New with sorting:* payments group by payee whatever the spelling; your choice beats the known shops; a spending choice never touches money received; putting a wrong choice right moves only that payee's payments; ordinary names aren't mistaken for shops; one UPI number out of one account and into another is a transfer. *New with budgets:* 80% and 100% are reached exactly there, not a paisa before; each alerts once a month, even if payments are saved at the same moment; older payments never alert and a big import gives one notification; leftovers carry over only when switched on; an alert never shows an amount; updating the old database keeps every row. *New with search:* three months are whole months, also across a new year; one name in different spellings is added together; every word you type must match; an amount is found with or without paise; the days you choose are both included; the columns in a saved file add up to the totals on the screen; commas and quotes in a name don't break the file, a name can't act as a formula, and UPI numbers stay out. |
-| On-device tests (3) | On your phone over USB | The phone's hardware key works; the database file on the phone is really encrypted and the wrong key is refused; an encrypted old database updates without losing a payment. |
+| Unit tests (280) | On the laptop, and on GitHub after every upload | Money formatting and reading typed amounts; category colours are readable; month boundaries at midnight; grouping by day in Indian time; totals and "Where it went" ignore transfers and ignored entries; locking the key and spotting tampering; the database saves and reads every field; every app-lock rule; settings are saved and read back; the add/edit form keeps what it should when you edit. *New in Phase 2:* the widget's "Cash today" counts only today's cash spending; its buttons pick your most-used categories and fill gaps sensibly; the ledger rings its bell after each save and delete (and a broken listener can't spoil a save); feature switches are saved; the quick-add sheet saves cash entries timed now with the right category, refuses ₹0 and amounts over ₹10 crore, and hands what you typed to the full add screen. *New in task 3:* cash in hand adds money in and takes money out, counts ATM withdrawals and skips ignored entries and other accounts; a cash count always makes the balance exactly what you counted (₹0 included); ATM withdrawals are saved as transfers with no category. *New in Phase 3:* every one of the 57 masked bank SMS in `samples/` reads exactly as expected (amount, direction, method, who with, reference); every sample has an expected answer, so a new sample without one fails; OTPs are skipped even when they mention money; unknown money messages are "unrecognised"; only `KOTAKB` and `FEDBNK` senders are read. A payment SMS becomes one entry timed when it arrived; the same SMS seen twice, or a payment already saved (same UPI number, or same amount within 2 minutes), adds nothing; two payments with different UPI numbers both count; an ATM withdrawal adds bank-out and cash-in transfers, skipping the cash side if you added it from the widget that day; a reversal is money in; the "Unrecognised" list shows only bank SMS no reader understood, newest first, and looks back 60 days. *New in Phase 4:* only the Jupiter app gets through (not look-alikes, not the Kotak app, not payment apps); the masked Jupiter sample reads as expected and other wordings are ignored; the same notification twice, or a bank SMS for the same money, adds nothing; Kotak out and Jupiter in within 5 minutes become a transfer in either order, but not for a shop, a sorted payee or an ATM withdrawal; a match you undo stays undone; anything that looks like an OTP is dropped wherever it appears in a notification; a notification with no words is ignored; the longer expanded text is used when there is one. *New with sorting:* payments group by payee whatever the spelling; your choice beats the known shops; a spending choice never touches money received; putting a wrong choice right moves only that payee's payments; ordinary names aren't mistaken for shops; one UPI number out of one account and into another is a transfer. *New with budgets:* 80% and 100% are reached exactly there, not a paisa before; each alerts once a month, even if payments are saved at the same moment; older payments never alert and a big import gives one notification; leftovers carry over only when switched on; an alert never shows an amount; updating the old database keeps every row. *New with search:* three months are whole months, also across a new year; one name in different spellings is added together; every word you type must match; an amount is found with or without paise; the days you choose are both included; the columns in a saved file add up to the totals on the screen; commas and quotes in a name don't break the file, a name can't act as a formula, and UPI numbers stay out. *New with bills:* a weekly shop is never suggested, a real monthly payment is; the 31st falls on the last day of a short month and comes back; every day belongs to one due date only; one payment pays one bill, the closest in amount; "not this payment" is remembered; deleting a payment opens its bill again; a reminder comes once, also after a missed check; it never shows an amount; there is one daily job, at nine, and none without bills. |
+| On-device tests (4) | On your phone over USB | The phone's hardware key works; the database file on the phone is really encrypted and the wrong key is refused; encrypted databases of both older versions update without losing a payment. |
 | You, on the phone | Your hands | The final check for every phase: does it look and behave right? |
 
 ---
@@ -522,7 +545,7 @@ your phone's home screen:
    simply fires the next time you use the phone.
 4. When the phone restarts, Android asks the widget to draw itself again.
 
-Nothing else ever runs, so its battery use should be too small to see. Phase 11 measures it.
+Nothing else runs for the widget, so its battery use should be too small to see. Phase 11 measures it.
 
 **Switching it off:** Settings now has a **Features** section with a **Cash widget** switch. Off: the widget
 says "Cash widget is off" and stops reading your data. Nothing is deleted; switch it on and it's back.
@@ -786,6 +809,37 @@ Turn it on once: Settings → Features → Budgets, and allow notifications. Hom
 Behind the scenes, your database got two new tables, one for limits and one for alerts already given. This was Copper's
 first **migration** (see the glossary). It was tested first, and Home showed the same amounts before and after.
 
+### Subscriptions and bills (done, the reminder came by itself on your phone)
+
+Home has a "Bills" card, which shows the next bill and its date. You can also open it from Settings.
+
+- **Do these repeat?** Copper looks for payments to the same name, of a similar amount (within 20%), a month or a year apart.
+  Tap **Add** to make it a bill, or **Dismiss** and it stays away until you bring it back. A yearly one
+  is found only once Copper holds two payments a year apart, so add those yourself.
+- **Add a bill** for rent, an EMI, electricity or a recharge: name, amount, due day, monthly or yearly. "The amount changes"
+  suits electricity. A bill due on the 31st falls on the last day of a shorter month.
+- **Reminders** come 3 days before, unless you choose another number. They show the name and date, not the amount, because
+  anyone holding your phone can read a notification.
+- **Paid by itself:** when a payment to the same name with a similar amount arrives, from 10 days before the due date, the bill
+  is ticked and shows its next date. If the amount is very different, Copper asks. For a bill you typed, tap **Mark as paid**
+  the first time and pick the payment; Copper then remembers the name. If you paid in cash, choose "Another way".
+- **Wrong tick?** Open the bill and tap **Not this payment**. Copper won't use that payment for that bill again.
+- **Check reminders now** at the bottom does at once what happens by itself each morning.
+
+A plan that renews every 28 days, as many phone recharges do, isn't quite monthly: its date moves earlier each time. For now,
+change the due day now and then.
+
+**The daily job.** This is the first thing in Copper that runs without a payment arriving. Once a day, at about 9 in the
+morning, Android wakes Copper for a moment, it compares today with your due dates, and it stops. It should use almost no
+battery; Phase 11 measures it. If the phone is off or saving battery, the check runs later, and the reminder still comes. If you
+"force stop" Copper in Android's settings, nothing runs until you open it again.
+
+We now name the **WorkManager** library ourselves and use its newest version, 2.12.0. Before, the widget's library brought in a
+version from 2021, which can't aim for a fixed time each morning. It asks for no new permission.
+
+**Your data:** the database got four new tables (its second migration). Before the update, Claude Code made a copy inside
+Copper's own private storage. Copper had exactly as many entries afterwards as before.
+
 ### Adding the rest of the year (built; you've used it)
 
 Copper first read only the current month's bank SMS. To add earlier months: Settings → under Bank SMS → "Add older
@@ -896,6 +950,13 @@ The full list with reasons is in `docs/DECISIONS.md`.
 | D-093 | Copper reads only the Jupiter app's notifications, not the payment apps'. | Bank SMS already covers payments from a bank account; money into Jupiter was the gap. |
 | D-094 | The same amount out of Kotak and into Jupiter within 5 minutes is your own transfer. | The notification has no reference number or name, so time and amount are all there is. You can undo it. |
 | D-095 | The same money seen twice is saved once. | Apps can show a notification again, and an SMS may follow. |
+| D-096 | A repeat is the same name, a similar amount, and a month or a year between payments. | Strict enough to leave out the shops you simply visit often. |
+| D-097 | A bill due on the 31st falls on the last day of shorter months. | That is how banks and landlords treat it. |
+| D-098 | A matching payment ticks a bill; a very different amount is asked about first. | Less work for you, and you can undo any tick. |
+| D-099 | The database got four new tables for bills. | Bills are as private as your payments, and nothing old was touched. |
+| D-100 | One daily job at about 9 in the morning, only while you have bills. | The plan said "while the phone is idle", which is often at night. |
+| D-101 | A reminder shows the bill's name and date, never the amount. | You chose this: useful, but private enough for a lock screen. |
+| D-102 | Bills has its own switch, and stays off until notifications are allowed. | It works like Budgets. |
 
 ---
 
@@ -940,7 +1001,8 @@ are still useful as a check that the build works.
 | 5 – Categorisation | **Started early:** sorting by payee and known shops is on your phone, and you said the amounts look right |
 | 6 – Insights and search | **Done, tagged `phase-6`:** spending by category, "Paid most to", 3 months, search, and saving a list as a file. You confirmed it on your phone |
 | 7 – Budgets and alerts | **Done, tagged `phase-7`.** You confirmed the 80% alert on your phone |
-| 8 – 11 | Not started |
+| 8 – Subscriptions and bills | **Done, tagged `phase-8`.** A reminder came by itself on your phone. Still to see: a real payment ticking a bill |
+| 9 – 11 | Not started |
 
 For the exact checklist, see `docs/PROGRESS.md`.
 
@@ -958,6 +1020,7 @@ For the exact checklist, see `docs/PROGRESS.md`.
 | **Compile** | Translating code into something the phone can run. Part of the build. |
 | **CSV** | A simple table saved as plain text, one line per row. Excel and Google Sheets can open it. It is not locked. |
 | **Database** | A structured file for storing lots of data and searching it quickly. |
+| **Daily job** | The one short task Android runs for Copper each morning, to see whether a bill is due soon. |
 | **Debug build** | A version for testing, not for sharing. Ours are all debug builds until Phase 11. |
 | **Dependency** | A library or box that another box needs. |
 | **Encryption** | Scrambling data so only someone with the key can read it. |
@@ -983,5 +1046,5 @@ For the exact checklist, see `docs/PROGRESS.md`.
 | **Test** | A small program that checks the real code gives the right answer. |
 | **UPI reference** | The 12-digit number every UPI payment gets; Copper uses it to avoid counting a payment twice. |
 | **Widget** | A small live card from an app that sits on your phone's home screen. |
-| **WorkManager** | Android's library for doing short jobs in the background at a sensible moment. Glance uses it to redraw widgets. |
+| **WorkManager** | Android's library for doing short jobs in the background at a sensible moment. Glance uses it to redraw widgets, and Copper for its daily job. |
 | **Alarm** | A request to Android to wake up a bit of the app at a set time. Copper's only one is the gentle one after midnight. |

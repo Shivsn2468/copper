@@ -3,12 +3,12 @@ package com.copper.core.database
 import org.json.JSONObject
 
 /**
- * The SQL that builds a version 1 database, taken from the schema file saved when version 1 was in
+ * The SQL that builds an older database, taken from the schema file saved when that version was in
  * use, so a migration is tested against the real thing and not against a copy typed by hand.
  */
-internal object VersionOne {
+internal object OldVersion {
     /** Inside the `schemas` folder. Tests on the laptop read it from there, tests on the phone as an asset. */
-    const val SCHEMA = "com.copper.core.database.CopperDatabase/1.json"
+    fun schema(version: Int) = "com.copper.core.database.CopperDatabase/$version.json"
 
     fun createSql(schema: String): List<String> {
         val database = JSONObject(schema).getJSONObject("database")

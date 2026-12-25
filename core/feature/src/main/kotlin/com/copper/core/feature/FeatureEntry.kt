@@ -12,8 +12,7 @@ import androidx.navigation.NavGraphBuilder
  * Everything the app shell knows about a feature. The shell builds its navigation from the
  * registered entries, so a feature can be removed without touching the others.
  *
- * Home-screen cards, settings and background jobs join this interface in the phase that
- * first needs them.
+ * Home-screen cards join this interface in the phase that first needs them.
  */
 interface FeatureEntry {
     /** Stable key, also used to remember whether you switched the feature off. Never change it. */
@@ -64,8 +63,22 @@ interface FeatureEntry {
      */
     suspend fun onAppOpened(context: Context) {}
 
+    /** Whether this feature has anything for Copper's one daily job to look at right now. */
+    suspend fun needsDailyCheck(context: Context): Boolean = false
+
+    /** Called by the daily job while this feature is on. It must be quick. */
+    suspend fun onDailyCheck(context: Context) {}
+
     /** Extra screens reached from under this feature's switch in Settings, shown while it is on. */
     val settingsLinks: List<FeatureLink> get() = emptyList()
+}
+
+/**
+ * Copper's one daily job (the app shell runs it). A feature calls [refresh] when it starts or stops
+ * needing it, so the job exists only while some feature has something to check.
+ */
+interface DailyChecks {
+    suspend fun refresh()
 }
 
 /**
@@ -109,6 +122,7 @@ object FeatureIds {
     const val INSIGHTS = "insights"
     const val BUDGETS = "budgets"
     const val SEARCH = "search"
+    const val BILLS = "bills"
 }
 
 /** Every registered feature, for screens that list them (Settings). The app shell provides it. */
@@ -130,7 +144,7 @@ object AppLinks {
     const val EXTRA_SCREEN = "com.copper.extra.SCREEN"
 
     /** The only screens that can be opened from outside with [EXTRA_SCREEN]; any other name is ignored. */
-    val SCREENS = setOf(SharedRoutes.BUDGETS)
+    val SCREENS = setOf(SharedRoutes.BUDGETS, SharedRoutes.BILLS)
 
     /**
      * Opens Copper's add screen with this account and category already picked, plus whatever
@@ -192,6 +206,9 @@ object SharedRoutes {
 
     /** Monthly limits and what is left of them. Home and budget alerts open it. */
     const val BUDGETS = "budgets"
+
+    /** Subscriptions and bills with their due dates. Home and reminders open it. */
+    const val BILLS = "bills"
 
     /** Finding payments by words and filters. Transactions links to it. */
     const val SEARCH = "search"

@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.copper.core.designsystem.CopperTheme
 import com.copper.core.feature.AppLinks
+import com.copper.core.feature.DailyChecks
 import com.copper.core.feature.SharedRoutes
 import com.copper.core.feature.hasAccess
 import com.copper.core.security.AppLockController
@@ -34,6 +35,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var settings: SettingsRepository
+
+    @Inject
+    lateinit var dailyChecks: DailyChecks
 
     /** Set when the widget's quick-add sheet opened Copper ("More"); cleared once the add screen is open. */
     private var newEntry by mutableStateOf<NewEntryRequest?>(null)
@@ -113,6 +117,8 @@ class MainActivity : ComponentActivity() {
                 .filter { it.id !in off }
                 .filter { it.hasAccess(this@MainActivity) }
                 .forEach { it.onAppOpened(applicationContext) }
+            // Android may have dropped the daily job, e.g. after a force stop or a refused permission.
+            dailyChecks.refresh()
         }
     }
 

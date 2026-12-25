@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Bill reminders (Phase 8). Asked for only when you switch "Bills" on in Settings. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+</manifest>

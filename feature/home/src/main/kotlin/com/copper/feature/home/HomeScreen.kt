@@ -42,12 +42,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.copper.core.designsystem.AmountType
 import com.copper.core.designsystem.CategoryIcon
 import com.copper.core.designsystem.CopperTheme
+import com.copper.core.designsystem.IndianEnglish
 import com.copper.core.designsystem.LocalMoneyColors
 import com.copper.core.designsystem.TransactionRow
 import com.copper.core.designsystem.categoryName
 import com.copper.core.designsystem.style
 import com.copper.core.feature.AppNavigator
 import com.copper.core.feature.SharedRoutes
+import com.copper.core.model.Bill
+import com.copper.core.model.BillStatus
 import com.copper.core.model.CategorySpend
 import com.copper.core.model.DefaultAccount
 import com.copper.core.model.DefaultCategory
@@ -56,8 +59,12 @@ import com.copper.core.model.Money
 import com.copper.core.model.Totals
 import com.copper.core.model.Transaction
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private val DAY = DateTimeFormatter.ofPattern("d MMMM", IndianEnglish)
 
 @Composable
 internal fun HomeRoute(navigator: AppNavigator, viewModel: HomeViewModel = hiltViewModel()) {
@@ -76,6 +83,7 @@ internal fun HomeRoute(navigator: AppNavigator, viewModel: HomeViewModel = hiltV
                 onSort = { navigator.open(SharedRoutes.SORT_PAYMENTS) },
                 onSpending = { navigator.open(SharedRoutes.SPENDING) },
                 onBudgets = { navigator.open(SharedRoutes.BUDGETS) },
+                onBills = { navigator.open(SharedRoutes.BILLS) },
             )
         }
         FloatingActionButton(
@@ -98,6 +106,7 @@ internal fun HomeScreen(
     onSort: () -> Unit,
     onSpending: () -> Unit,
     onBudgets: () -> Unit,
+    onBills: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -120,6 +129,12 @@ internal fun HomeScreen(
         if (state.showBudgetsLink) {
             item(key = "budgets") {
                 LinkCard(stringResource(R.string.home_budgets), MaterialTheme.colorScheme.surfaceContainerHigh, onBudgets)
+            }
+        }
+
+        if (state.showBillsLink) {
+            item(key = "bills") {
+                LinkCard(billsText(state), MaterialTheme.colorScheme.surfaceContainerHigh, onBills)
             }
         }
 
@@ -197,7 +212,15 @@ private fun Totals(totals: Totals, cashInHand: Money?) {
     }
 }
 
-/** A line that opens another screen: payments to sort (the list below is only right once they are), or budgets. */
+/** "Bills", with the next one and its date once there is one. */
+@Composable
+private fun billsText(state: HomeState): String {
+    val next = state.nextBill ?: return stringResource(R.string.home_bills)
+    val late = !next.isPaid && next.nextDue.isBefore(state.today)
+    return stringResource(if (late) R.string.home_bills_late else R.string.home_bills_next, next.bill.name, DAY.format(next.nextDue))
+}
+
+/** A line that opens another screen: payments to sort (the list below is only right once they are), budgets or bills. */
 @Composable
 private fun LinkCard(text: String, container: Color, onClick: () -> Unit) {
     Card(
@@ -314,17 +337,20 @@ private val previewState = run {
         toSort = 12,
         showSpendingLink = true,
         showBudgetsLink = true,
+        showBillsLink = true,
+        nextBill = BillStatus(Bill(1, "Rent", Money(10_000_00), from = YearMonth.of(2027, 1), dueDay = 5), YearMonth.of(2027, 1), null),
+        today = LocalDate.of(2026, 12, 21),
     )
 }
 
 @Preview(heightDp = 900)
 @Composable
 private fun HomeLight() = CopperTheme(darkTheme = false) {
-    Surface { HomeScreen(previewState, ZoneId.of("Asia/Kolkata"), {}, {}, {}, {}, {}) }
+    Surface { HomeScreen(previewState, ZoneId.of("Asia/Kolkata"), {}, {}, {}, {}, {}, {}) }
 }
 
 @Preview(heightDp = 900)
 @Composable
 private fun HomeDark() = CopperTheme(darkTheme = true) {
-    Surface { HomeScreen(previewState, ZoneId.of("Asia/Kolkata"), {}, {}, {}, {}, {}) }
+    Surface { HomeScreen(previewState, ZoneId.of("Asia/Kolkata"), {}, {}, {}, {}, {}, {}) }
 }

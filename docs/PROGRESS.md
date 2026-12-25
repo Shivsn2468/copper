@@ -85,11 +85,13 @@
 
 ## Phase 8 — Subscriptions and bills
 
-- [ ] Detect recurring payments: same merchant, similar amount, a regular monthly or yearly gap, at least 2 occurrences
-- [ ] You confirm or dismiss each detected subscription
-- [ ] Manual bills such as rent, EMI, electricity and phone recharge
-- [ ] Reminder a set number of days before each due date, from the daily job
-- [ ] A bill is marked paid automatically when a matching transaction arrives
+*Done 25 December 2026 (D-096 to D-102), tagged `phase-8`.*
+
+- [x] Detect recurring payments: same merchant, similar amount, a regular monthly or yearly gap, at least 2 occurrences — works on the phone
+- [x] You confirm or dismiss each detected subscription — tested on the laptop
+- [x] Manual bills such as rent, EMI, electricity and phone recharge — tried on the phone with a made-up bill
+- [x] Reminder a set number of days before each due date, from the daily job — came by itself on the phone, 25 December 2026, with the check planned for 2 minutes later instead of 9 am
+- [x] A bill is marked paid automatically when a matching transaction arrives — tested on the laptop, not yet seen with a real payment
 
 **Done when:** a confirmed subscription shows its next date and a reminder fires before it.
 

@@ -1,22 +1,26 @@
-# Memory — last updated 2026-12-25 (Phases 4, 6 and 7 done, merged into main)
+# Memory — last updated 2026-12-25 (Phase 8 done, merged into main)
 ## Current phase and task
-Phases 0–4, 6 and 7 are done and merged into `main` on the laptop; start the next phase on a new branch from `main`. Phase 4 was made smaller with the owner's OK
+Phase 8 (subscriptions and bills, D-096–D-102) is done: the owner accepted it after a reminder came by itself on the phone. Tagged `phase-8`.
+Phases 0–4 and 6–8 are done and merged into `main` on the laptop. Phase 4 was made smaller with the owner's OK
 (D-093–D-095) and is done: confirmed by the owner on the phone, tagged `phase-4`.
-Part of Phase 5 is built: sorting (D-073–D-077), "Add older payments" (D-078) and "Spending by category" (D-079), confirmed.
-Comparing months (D-081) is confirmed too.
-Phase 7 (budgets, D-082–D-087) is done: the owner confirmed the 80% alert on the phone.
-Phase 6 (D-089–D-092) is done: the owner confirmed it on the phone.
+Part of Phase 5 is built and confirmed: sorting (D-073–D-077), "Add older payments" (D-078), "Spending by category" (D-079, D-081).
 
 ## Working now
 - Tools: Git 2.56, GitHub CLI 2.108, Android Studio 2026.2.3 (JDK 25 in `C:\Program Files\Android\Android Studio\jbr`).
   Android SDK in `C:\Android\Sdk`; `adb` is `C:\Android\Sdk\platform-tools\adb.exe`.
   Set `JAVA_HOME` to the Studio JDK before running `gradlew.bat` from a terminal. Python 3.13 works in Git Bash.
 - Build: AGP 9.5.3, Gradle 9.9.4 (daemon on JDK 25), Kotlin 2.4.21, KSP 2.3.16, Hilt 2.61, Room 2.8.5,
-  SQLCipher 4.22.0, Biometric 1.4.0, DataStore 1.3.0, Lifecycle 2.11.1, Compose BOM 2026.12.00, Glance 1.2.0;
+  SQLCipher 4.22.0, Biometric 1.4.0, DataStore 1.3.0, Lifecycle 2.11.1, Compose BOM 2026.12.00, Glance 1.2.0, WorkManager 2.12.0;
   compileSdk 37.2, min/target 35.
 - Modules: `app`, `core/model`, `core/designsystem`, `core/feature`, `core/settings`, `core/security`,
   `core/database`, `feature/home`, `feature/transactions`, `feature/settings`, `feature/widget`, `capture/sms`,
-  `capture/notifications`, `feature/sorting`, `feature/insights`, `feature/budgets`, `feature/search`.
+  `capture/notifications`, `feature/sorting`, `feature/insights`, `feature/budgets`, `feature/bills`, `feature/search`.
+- `feature/bills` (id `bills`, route `SharedRoutes.BILLS`, editor `bills/edit?id=`, needs POST_NOTIFICATIONS): pure `RepeatFinder.find`,
+  `BillMatching` (`matches`, `questions`, `choices`), `remindersDue`, `BillForm`, `firstMonth`; `BillKeeper` (mutex; `ledgerChanged`,
+  `checkReminders`, `save`, `confirm`, `markPaid`…), `BillNotifications` (`ReminderSender`), `BillsViewModel` shared by both screens.
+  `core/model/Bill.kt`: `Bill` (`dueIn`, `monthFor`, 10 days early), `BillMonth`, `Bill.status`. `BillRepository` (`records`, `markPaid`, `markUnpaid`).
+- Daily job: `app/DailyCheck.kt` `DailyCheckSchedule` (`DailyChecks`; unique work `daily_check`, 9:00, KEEP on `refresh`, UPDATE after a
+  run). Features: `needsDailyCheck`, `onDailyCheck`. Hilt entry-point method names must differ between features (`billKeeper()`).
 - `feature/budgets` (id `budgets`, route `SharedRoutes.BUDGETS`, needs POST_NOTIFICATIONS): `BudgetSums.kt` (pure:
   `budgetStatuses`, `firstMonthNeeded`, `THRESHOLDS`), `BudgetKeeper` (`ledgerChanged` from a `LedgerListener`,
   `setBudget`, `startQuietly`; mutex), `BudgetNotifications` (`AlertSender`; no amounts), ViewModel, screen.
@@ -72,7 +76,7 @@ Phase 6 (D-089–D-092) is done: the owner confirmed it on the phone.
   `smsReadUpTo` / `setSmsReadUpTo` (only moves forward).
 - `core/security`: database key (`AesGcmKeyWrapper`, `AndroidKeystore`, `DatabasePassphrase`); app lock
   (`AppLockPolicy`, `AppLockController`, `rememberDeviceCheck`, `deviceCheckAvailability`).
-- `core/database`: `CopperDatabase` v2 (`Migrations.kt`, tests build v1 from `schemas/…/1.json`), `openEncrypted()`, seeding on open, Hilt `DatabaseModule`.
+- `core/database`: `CopperDatabase` v3 (`Migrations.kt`, tests build v1 and v2 from `schemas/…` with `OldVersion`), `openEncrypted()`, seeding on open, Hilt `DatabaseModule`.
   `LedgerRepository(dagger.Lazy<CopperDatabase>, Set<LedgerListener>)` runs everything on `Dispatchers.IO`
   (D-033); `observeTransactionsBetween(start, end)`, `observeAccountTransactions(accountId)`, `transactionsBetween` (one-shot), `addAll` (one notify); calls each `LedgerListener` after a save or real delete (D-041).
 - `app`: `MainActivity` (lock overlay; reads `AppLinks` extras in onCreate/onNewIntent → `NewEntryRequest`),
@@ -99,7 +103,7 @@ Phase 6 (D-089–D-092) is done: the owner confirmed it on the phone.
   plus WorkManager's `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE` (D-040),
   plus `RECEIVE_SMS`, `READ_SMS` from `capture/sms` (adb install → RESTRICTION_INSTALLER_EXEMPT).
   `PaymentNotificationListener` service (BIND_NOTIFICATION_LISTENER_SERVICE). No FLAG_SECURE (screenshots allowed).
-- `gradlew test assembleDebug` passes: 224 unit tests. On-device tests (`connectedDebugAndroidTest`): 3 pass.
+- `gradlew test assembleDebug` passes: 280 unit tests. On-device tests (`connectedDebugAndroidTest`): 4 pass.
 - One GitHub repo (D-088, GUARDRAILS 10): `public` = https://github.com/Shivsn2468/copper, only via `tools/privacy/publish.sh`, when
   the owner asks. Never push a branch to it. History, branches and tags are on the laptop only. Actions build on every push (JDK 25).
 - The phone's Copper is installed from this laptop (debug key in `%USERPROFILE%\.android`); GitHub APKs
@@ -109,7 +113,10 @@ Phase 6 (D-089–D-092) is done: the owner confirmed it on the phone.
 - `docs/EXPLAINER.md` is the owner's plain-English guide; update it every session (CLAUDE.md rule).
 
 ## Half-done
-- None in progress. Sample notes:
+- None in progress. Not seen on the phone yet: a real payment ticking a bill, a suggestion added or dismissed.
+- To test the daily job: a temporary build whose `refresh()` plans now + 2 minutes (UPDATE); WorkManager won't run it early, and keeps
+  15 minutes between runs. Afterwards put the normal APK back.
+- Sample notes:
 - `samples/kotak.txt` (32) and `samples/jupiter.txt` (25), masked (amounts too), committed. Raw copy: `samples/raw/all.txt` (no OTPs) + key `samples/raw/mask-key.txt`, git-ignored, never
   commit. Re-run (Git Bash, repo root): `bash tools/samples/pull-sms.sh`, then
   `gawk -f tools/samples/classify.awk -f tools/samples/mask.awk samples/raw/all.txt` and `python tools/samples/fake_dates.py` (D-056, D-057).
@@ -123,15 +130,15 @@ Phase 6 (D-089–D-092) is done: the owner confirmed it on the phone.
   `gawk -f tools/samples/mask-notifications.awk samples/raw/notifications.txt`, then `python tools/samples/fake_dates.py`.
 
 ## Known bugs: none known.
-
 ## Next step
-Phase 8 (subscriptions and bills) in a new session. Ask whether to publish. Budgets' carry-over shows after a month ends.
+Phase 9 (lend and borrow) in a new session, on a new branch from `main`. Ask whether to publish. Budgets' carry-over shows after a month ends.
 UPI Lite and wallet top-ups count as spending (D-075); their payments aren't seen. Never commit `samples/raw/` or the
 untracked "Personal expense tracker app plan.md".
 
 ## Later (ideas, not now)
 - `material-icons-extended` makes the debug APK about 63 MB; R8 in release builds strips unused icons.
-- `FeatureEntry` still needs home cards and jobs. Switching off a tab feature isn't supported yet (shared editor route).
+- Bills that renew every 28 days (many phone recharges): only monthly and yearly exist, so their date drifts.
+- `FeatureEntry` still needs home cards. Switching off a tab feature isn't supported yet (shared editor route).
 - Custom categories must get ids from 1000 up explicitly (the categories table has no auto-increment).
 - Release builds: check SQLCipher's bundled R8 rules keep working.
 - Maybe: give CI a fixed debug key (a GitHub secret) so its APKs could update the phone's copy. Home reads "this month" when it opens; after midnight on the 1st it updates on the next fresh start.

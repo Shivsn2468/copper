@@ -7,7 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * Steps that bring an older database up to date without losing anything. Each one runs once, inside
  * a transaction: if it fails, the database stays as it was.
  */
-internal val MIGRATIONS: Array<Migration> = arrayOf(AddBudgets)
+internal val MIGRATIONS: Array<Migration> = arrayOf(AddBudgets, AddBills)
 
 /** Phase 7: two new tables. The existing ones aren't touched. */
 private object AddBudgets : Migration(1, 2) {
@@ -19,6 +19,31 @@ private object AddBudgets : Migration(1, 2) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `budget_alerts` (`categoryId` INTEGER NOT NULL, `month` INTEGER NOT NULL, " +
                 "`percent` INTEGER NOT NULL, PRIMARY KEY(`categoryId`, `month`, `percent`))",
+        )
+    }
+}
+
+/** Phase 8: four new tables. The existing ones aren't touched. */
+private object AddBills : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `bills` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                "`amountPaise` INTEGER, `amountChanges` INTEGER NOT NULL, `repeats` TEXT NOT NULL, " +
+                "`fromMonth` INTEGER NOT NULL, `dueDay` INTEGER NOT NULL, `categoryId` INTEGER, `payee` TEXT, " +
+                "`remindDays` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `bill_months` (`billId` INTEGER NOT NULL, `month` INTEGER NOT NULL, " +
+                "`paidOnDay` INTEGER, `transactionId` INTEGER, `reminded` INTEGER NOT NULL, " +
+                "`amountBeforePaise` INTEGER, `payeeBefore` TEXT, PRIMARY KEY(`billId`, `month`))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `bill_rejections` (`billId` INTEGER NOT NULL, `transactionId` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`billId`, `transactionId`))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `dismissed_repeats` (`payeeKey` TEXT NOT NULL, `name` TEXT NOT NULL, " +
+                "PRIMARY KEY(`payeeKey`))",
         )
     }
 }

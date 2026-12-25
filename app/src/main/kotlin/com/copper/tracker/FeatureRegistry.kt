@@ -2,8 +2,10 @@ package com.copper.tracker
 
 import com.copper.capture.notifications.PaymentNotificationsFeature
 import com.copper.capture.sms.BankSmsFeature
+import com.copper.core.feature.DailyChecks
 import com.copper.core.feature.FeatureCatalog
 import com.copper.core.feature.FeatureEntry
+import com.copper.feature.bills.BillsFeature
 import com.copper.feature.budgets.BudgetsFeature
 import com.copper.feature.home.HomeFeature
 import com.copper.feature.insights.InsightsFeature
@@ -32,6 +34,7 @@ val featureRegistry: List<FeatureEntry> = listOf(
     SortingFeature,
     InsightsFeature,
     BudgetsFeature,
+    BillsFeature,
     SearchFeature,
 )
 
@@ -42,4 +45,8 @@ object FeatureCatalogModule {
     @Provides
     @Singleton
     fun featureCatalog(): FeatureCatalog = FeatureCatalog(featureRegistry)
+
+    /** Lets a feature start or stop the daily job, without knowing how it runs. */
+    @Provides
+    fun dailyChecks(schedule: DailyCheckSchedule): DailyChecks = schedule
 }

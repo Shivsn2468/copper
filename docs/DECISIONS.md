@@ -326,3 +326,29 @@
   when one record is a bank SMS and the other a notification (`Doubles.closeInTime`). So two real credits of the same
   amount within 2 minutes count as one. The time saved is the notification's own (`when`), which stays put if the app posts it
   again, unless it is missing, in the future or over a day old. Only the sampled wording is read; others are ignored.
+- **D-096: What counts as a repeat (owner agreed the plan, 2026-12-25).** `RepeatFinder` (feature/bills): the same payee name,
+  each amount within 20% of the run's middle one, every gap 26 to 35 days (monthly) or 350 to 380 (yearly). Two payments are
+  enough, three in Food, Groceries, Transport, Fuel and Shopping. A name also paid at other times needs three payments of
+  exactly one amount. Stopped repeats aren't suggested. Own transfers, ignored entries and nameless payments are left out;
+  wallet top-ups can't be told apart (D-075), so a regular one may be suggested. Worked out when the screen opens, never stored.
+- **D-097: A bill keeps its due day (1 to 31); a month without it uses the last day.** What happened is kept per due month
+  (`bill_months`), so changing the day never loses what is paid. Each due date owns the days from 10 before it until 10 before
+  the next one, so early and late payments both count and no day belongs to two.
+- **D-098: A bill is ticked by a payment with its payee's name, within 20% of its amount.** A bill marked "the amount changes"
+  takes any amount. Only the due date now and the one before are looked at, so older payments are quiet. The bill then expects
+  the new amount. A single payment of a very different amount is asked about; several aren't, because that name is paid for
+  other things too. A typed bill learns its payee from the payment you pick. "Not this payment" puts amount and name back and
+  is remembered; deleting the payment, or making it a transfer, opens the bill again. Payments themselves are never changed.
+- **D-099: Database version 3 adds four tables:** `bills`, `bill_months`, `bill_rejections`, `dismissed_repeats`. The seven
+  existing ones aren't touched. Tested from the saved version 1 and 2 schemas, on the laptop and encrypted on the phone.
+- **D-100: Copper's one daily job is a WorkManager job at about 9 in the morning (owner agreed, changes PLAN's "while the phone
+  is idle").** Idle usually means night, and reminders are for reading. It lives in `app` (`DailyCheckSchedule`); features join
+  through `FeatureEntry.needsDailyCheck` and `onDailyCheck`, and call `DailyChecks.refresh()`. No bills, no job. Each run sets
+  the next morning itself, because a plain 24 hours drifts later. No constraints and no exact alarm, so Android may run it
+  late. WorkManager is now named in the version catalog, 2.12.0 instead of the 2.7.1 Glance brings: `setNextScheduleTimeOverride`
+  needs 2.9. Same four permissions as D-040.
+- **D-101: A reminder shows the bill's name and date, never the amount (owner's choice, 2026-12-25).** A locked phone that hides
+  sensitive notifications shows only "Bill reminder". Once per due date, and it checks whether the day has come, not whether it
+  is today, so a phone that was off is reminded at the next check. "Check reminders now" runs the same check by hand.
+- **D-102: Bills is its own feature (`feature/bills`, id `bills`; PLAN calls it `feature/subscriptions`)** and needs
+  `POST_NOTIFICATIONS`, like Budgets (D-087). Home shows the next bill and its date, behind the app lock as usual.
