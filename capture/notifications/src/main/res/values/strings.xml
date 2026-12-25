@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_feature_title">Payment notifications</string>
+    <string name="notifications_feature_description">Reads payments from PhonePe, Google Pay, Paytm, Amazon Pay, BHIM and MobiKwik notifications. Needs notification access, which you turn on in Android\'s settings. Other apps\' notifications are ignored and nothing is sent anywhere.</string>
+    <string name="notifications_listener_label">Copper payment notifications</string>
+</resources>

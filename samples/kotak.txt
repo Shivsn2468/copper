@@ -1,0 +1,100 @@
+# Kotak Mahindra Bank (senders ...-KOTAKB): real SMS, masked. Account and card numbers, UPI IDs, phone numbers,
+# reference numbers, amounts, balances and names are fake. Dates and times are made up.
+# Each block: === id | type guess | sender | date received
+
+=== kotak-01 | upi-debit | JD-KOTAKB-S | 2026-06-08
+Sent Rs.427.00 from Kotak Bank A/c X2222 to PERSON B on 08-06-26. UPI Ref 900000000003. Not done by you? Tap https://kotak.bank.in/KBANKT/Fraud
+
+=== kotak-02 | upi-debit | JX-KOTAKB-S | 2026-06-28
+Sent Rs.536.00 from Kotak Bank A/c X2222 to PERSON C on 28-06-26. UPI Ref 900000000004. Not done by you? Tap https://kotak.bank.in/KBANKT/Fraud
+
+=== kotak-03 | upi-debit | JK-KOTAKB-S | 2026-05-12
+Sent Rs.39.00 from Kotak Bank A/c X2222 to PERSON C on 12-05-26. UPI Ref 900000000008. Not done by you? Tap https://kotak.bank.in/KBANKT/Fraud
+
+=== kotak-04 | upi-credit | JD-KOTAKB-S | 2026-09-01
+Received Rs.508.00 in your Kotak Bank AC 2222 from PERSON E on 01-09-26.UPI Ref:900000000009
+
+=== kotak-05 | upi-credit | VM-KOTAKB-S | 2026-05-04
+Received Rs.508.00 in your Kotak Bank AC 2222 from PERSON G on 04-05-26.UPI Ref:900000000011
+
+=== kotak-06 | upi-credit | VM-KOTAKB-S | 2026-07-28
+Received Rs.835.00 in your Kotak Bank AC 2222 from PERSON H on 28-07-26.UPI Ref:900000000012
+
+=== kotak-07 | not-a-payment | AX-KOTAKB-S | 2026-05-23
+Thankyou for your interest in Credit Card! Our representative will contact you shortly. Thanks - Team Kotak Mahindra Bank
+
+=== kotak-08 | neft | VM-KOTAKB-S | 2026-03-19
+Rs.84180 credited to your Kotak Bank a/c XX2222 via NEFT from beneficiary PERSON I. UTR Ref. AAAAA90000000015
+
+=== kotak-09 | not-a-payment | AX-KOTAKB-S | 2026-01-10
+Your request to Revoke the UPI AutoPay Mandate of Rs.1598.00 towards Google is successful. Refer UM no. user1@ibl. Regards, Kotak Bank
+
+=== kotak-10 | neft | AD-KOTAKB-S | 2026-03-15
+Rs.99016 credited to your Kotak Bank a/c XX2222 via NEFT from beneficiary PERSON I. UTR Ref. AAAAA90000000020
+
+=== kotak-11 | upi-debit | VM-KOTAKB-S | 2026-08-04
+Your ASPRESENTED UPI AutoPay Mandate from 04/08/2026 to 01/08/2036 is successfully created towards SPOTIFY for Rs.125.00. Refer UM no. user2@ibl. Regards, Kotak Bank
+
+=== kotak-12 | not-a-payment | VM-KOTAKB-S | 2026-05-29
+Review Kotak Savings Account T&C and click https://eel.nu/KOTAKB/LINKCODE to give consent for product offers from Kotak Mahindra Bank Ltd.
+
+=== kotak-13 | neft | VM-KOTAKB-S | 2026-05-24
+Rs. 99016 credited to your Kotak Bank a/c XX2222 via NEFT from beneficiary PERSON I. UTR Ref. AAAAA90000000021
+
+=== kotak-14 | not-a-payment | AX-KOTAKB-S | 2026-08-30
+Hi, Your 811 Passbook has been delivered on 30-Aug-2026 -Kotak Bank
+
+=== kotak-15 | card | AX-KOTAKB-S | 2026-01-07
+Auto-Pay AUTOPAY001 of INR 92.00 to Google Play debited via Kotak Card x4444 on 07/01/2026. Manage Auto-Pay: https://kotak.bank.in/KOTAKB/msi
+
+=== kotak-16 | not-a-payment | VK-KOTAKB-S | 2026-05-17
+Dear Customer we are glad to inform you that your request for change of address for CRN 900000022 has been updated in our system-Kotak Bank
+
+=== kotak-17 | not-a-payment | JD-KOTAKB-S | 2026-08-26
+Your address has been updated successfully for CRN XXXXX5555. The update will reflect on Mobile/Net Banking within 24 hours.*T&C apply -Kotak
+
+=== kotak-18 | card | VM-KOTAKB-S | 2026-03-04
+Auto-Pay AUTOPAY001 of INR 92.00 to Google Play will be debited to Kotak Card x4444 on 06/03/2026. Edit Auto-Pay: https://kotak.bank.in/KOTAKB/msi
+
+=== kotak-19 | other-credit | JK-KOTAKB-S | 2026-06-30
+INR 9,561.00 is credited to your Kotak Bank Account ending XXXXXX2222 on 30/06/2026 towards Direct Benefit Transfer Credit.
+
+=== kotak-20 | card | TX-KOTAKB-S | 2026-04-01
+Auto-Pay AUTOPAY002 of INR 670.00 to Spotify will be debited to Kotak Card x4444 on 03/04/2026. Edit Auto-Pay: https://kotak.bank.in/KOTAKB/msi
+
+=== kotak-21 | reversal | JD-KOTAKB-S | 2025-08-29
+Rs. 5.00 is credited to Kotak Bank A/C no.  XXXXXX2222 for reversal of UPI transaction Ref no  900000000023.
+
+=== kotak-22 | failed | JM-KOTAKB-S | 2025-08-22
+Txn at SPOTIFY SI via Kotak Bank Debit Card XX4444 on 22/08/2025 failed due to insufficient Balance in A/C XX2222 Bal Rs.12,345.67
+
+=== kotak-23 | imps | JD-KOTAKB-S | 2025-07-10
+Received Rs. 5.00 on 10-07-25 in your Kotak Bank A/C x2222 by an A/C linked to mobile x666. IMPS Ref no 900000000028.
+
+=== kotak-24 | other-credit | JM-KOTAKB-S | 2025-02-07
+WEF 9 Feb'25, cheques deposited within the cut-off time of your branch will be credited on the same day. Keep A/c funded to clear issued cheques - Kotak Bank
+
+=== kotak-25 | card | VM-KOTAKB-S | 2025-02-13
+You've spent Rs.74.00 thru Kotak Bank Debit Card XX4444 at SPOTIFY on 13/02/2025 Avl bal 12,345.67 Not you?Visit https://kotak.com/KBANKT/Fraud
+
+=== kotak-26 | failed | VM-KOTAKB-S | 2025-05-24
+Txn at SPOTIFY SI using Kotak Bank Debit Card XX4444 on 24/05/2025 failed due to Insufficient Balance in A/c XX2222 Bal Rs12,345.67
+
+=== kotak-27 | failed | VM-KOTAKB-S | 2025-03-17
+Auto-Pay AUTOPAY003 for Spotify of INR 74.00 failed as Kotak Card x4444 wasn’t validated. Visit merchant site to revise payment mode
+
+=== kotak-28 | card | VM-KOTAKB-S | 2024-08-01
+Auto-Pay AUTOPAY003 of INR 74.00 to Spotify will be debited to Kotak Card x4444 on 03/08/2024. Edit Auto-Pay: https://kotak.com/KBANKT/msi
+
+=== kotak-29 | reversal | JM-KOTAKB | 2024-08-23
+Rs.22.00 is credited to Kotak Bank a/c no. 2222 on 23-08-24 as a reversal of debit transaction (UPI Ref no 900000000030).
+
+=== kotak-30 | reversal | VM-KOTAKB | 2024-09-08
+Rs.22.00 is credited to Kotak Bank a/c no. 2222 on 08-09-24 as a reversal of debit transaction (UPI Ref no 900000000031).
+
+=== kotak-31 | card | TM-KOTAKB | 2024-02-28
+Auto-Pay AUTOPAY004 of INR 74.00 to Spotify debited via Kotak Card x4444 on 28/02/2024. Manage Auto-Pay: https://www.kotak.com/rd/msi
+
+=== kotak-32 | card | AD-KOTAKB | 2023-06-04
+Dear Customer, the payment of INR 74.00 for Spotify will be auto debited via Kotak Mahindra Bank Card XX4444 by 06/06/2023. If you wish to deactivate the Auto-Pay facility against ID AUTOPAY004, please login https://www.sihub.in/managesi/kotak .T&C apply
+

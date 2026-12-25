@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        Payment notifications (Phase 4). Not a permission Copper can ask for: you turn on
+        "Notification access" for Copper in Android's settings, and can turn it off there again.
+        Only Android itself can connect to this listener (BIND_NOTIFICATION_LISTENER_SERVICE).
+        Android starts it when a notification arrives; it is not a foreground service and keeps
+        nothing running. Switching the feature off in Copper turns this listener off entirely.
+    -->
+    <application>
+        <service
+            android:name="com.copper.capture.notifications.PaymentNotificationListener"
+            android:exported="true"
+            android:label="@string/notifications_listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

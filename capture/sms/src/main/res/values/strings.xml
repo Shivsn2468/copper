@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sms_feature_title">Bank SMS</string>
+    <string name="sms_feature_description">Adds Kotak and Jupiter payments from their SMS by itself. Needs SMS permission; nothing is sent anywhere.</string>
+
+    <string name="sms_older_title">Add older payments</string>
+    <string name="sms_older_reading">Reading your bank SMS…</string>
+    <!-- %1$s and %2$s are dates, e.g. "1 January 2026" -->
+    <string name="sms_older_none">Nothing to add. Every payment Copper could read from %1$s to %2$s is already here.</string>
+    <plurals name="sms_older_found">
+        <item quantity="one">Found %1$d payment from %2$s to %3$s that isn\'t in Copper yet.</item>
+        <item quantity="other">Found %1$d payments from %2$s to %3$s that aren\'t in Copper yet.</item>
+    </plurals>
+    <string name="sms_older_explainer">With sorting on, known shops and names you\'ve already taught Copper are sorted for you. The rest wait under \"Sort payments\". Cash in hand doesn\'t change.</string>
+    <plurals name="sms_older_button">
+        <item quantity="one">Add %1$d payment</item>
+        <item quantity="other">Add %1$d payments</item>
+    </plurals>
+    <string name="sms_older_adding">Adding them…</string>
+    <plurals name="sms_older_added">
+        <item quantity="one">Added %1$d payment.</item>
+        <item quantity="other">Added %1$d payments.</item>
+    </plurals>
+    <string name="sms_older_added_detail">See them in Transactions by going back a month at a time. Home shows how many still need a category.</string>
+    <string name="sms_older_failed">That didn\'t work. Go back and try again; nothing gets added twice.</string>
+
+    <string name="sms_unrecognised_title">Unrecognised messages</string>
+    <string name="sms_back">Back</string>
+    <string name="sms_unrecognised_none">None. Copper read every Kotak and Jupiter SMS from the last 60 days.</string>
+    <string name="sms_unrecognised_explainer">Bank SMS from the last 60 days that mention money but Copper couldn\'t read, so they weren\'t added. They\'re read from your Messages app each time; Copper keeps no copy. To teach Copper, connect your phone to the laptop and ask Claude Code: they\'re masked there before anything else.</string>
+</resources>

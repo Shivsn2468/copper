@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transactions_title">Transactions</string>
+    <string name="transactions_add">Add transaction</string>
+    <string name="transactions_previous_month">Previous month</string>
+    <string name="transactions_next_month">Next month</string>
+    <string name="transactions_spent">Spent</string>
+    <string name="transactions_received">Received</string>
+    <string name="transactions_empty_title">Nothing this month</string>
+    <string name="transactions_empty_body">Tap + to add a payment or money you received.</string>
+
+    <string name="editor_add_title">Add transaction</string>
+    <string name="editor_edit_title">Edit transaction</string>
+    <string name="editor_close">Close without saving</string>
+    <string name="editor_amount">Amount</string>
+    <string name="editor_amount_error">Enter an amount, like 250 or 49.50</string>
+    <string name="editor_spent">Spent</string>
+    <string name="editor_received">Received</string>
+    <string name="editor_account">Account</string>
+    <string name="editor_category">Category</string>
+    <string name="editor_transfer">Between my own accounts</string>
+    <string name="editor_transfer_detail">Not counted as spent or received</string>
+    <string name="editor_all_title_to">Put all payments to %1$s in %2$s?</string>
+    <string name="editor_all_title_from">Put everything received from %1$s in %2$s?</string>
+    <string name="editor_all_title_own">Is %1$s always your own account?</string>
+    <string name="editor_all_body">Earlier ones that were sorted the same way as this one move too, and new ones go there by themselves.</string>
+    <string name="editor_all_body_own">Earlier payments like this one and new ones won\'t count as spent or received.</string>
+    <string name="editor_all_yes">All of them</string>
+    <string name="editor_all_no">Just this one</string>
+    <string name="editor_when">When</string>
+    <string name="editor_paid_to">Paid to (optional)</string>
+    <string name="editor_received_from">Received from (optional)</string>
+    <string name="editor_note">Note (optional)</string>
+    <string name="editor_save">Save</string>
+    <string name="editor_ok">OK</string>
+    <string name="editor_cancel">Cancel</string>
+    <string name="editor_delete">Delete</string>
+    <string name="editor_delete_title">Delete this transaction?</string>
+    <string name="editor_delete_body">It will be removed for good. This can\'t be undone.</string>
+</resources>

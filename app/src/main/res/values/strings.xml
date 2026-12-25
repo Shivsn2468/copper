@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Copper</string>
+    <string name="lock_title">Copper is locked</string>
+    <string name="lock_check_title">Unlock Copper</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_no_screen_lock">Your phone has no screen lock any more, so Copper can\'t check it\'s you. Set a screen lock to keep using the app lock, or turn the app lock off.</string>
+    <string name="lock_turn_off">Turn off app lock</string>
+</resources>

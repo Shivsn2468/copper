@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">Home</string>
+    <string name="home_spent_this_month">Spent this month</string>
+    <string name="home_received">Received</string>
+    <string name="home_credit_amount">+%1$s</string>
+    <string name="home_cash_in_hand">Cash in hand</string>
+    <string name="home_empty_title">No transactions yet</string>
+    <string name="home_empty_body">Tap + to add your first payment.</string>
+    <string name="home_where_it_went">Where it went</string>
+    <string name="home_by_month_and_year">By month and year</string>
+    <plurals name="home_to_sort">
+        <item quantity="one">%1$d payment to sort</item>
+        <item quantity="other">%1$d payments to sort</item>
+    </plurals>
+    <string name="home_recent">Recent</string>
+    <string name="home_see_all">See all</string>
+    <string name="home_add">Add transaction</string>
+</resources>

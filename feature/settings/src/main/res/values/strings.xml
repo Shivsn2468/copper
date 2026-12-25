@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_security">Security</string>
+    <string name="settings_section_features">Features</string>
+    <string name="settings_lock_title">App lock</string>
+    <string name="settings_lock_summary">Ask for your fingerprint or phone PIN to open Copper</string>
+    <string name="settings_lock_check_title">Turn on app lock</string>
+    <string name="settings_lock_no_screen_lock">Set a screen lock on your phone first. Copper uses it to check it\'s you.</string>
+    <string name="settings_lock_unavailable">This phone can\'t check your fingerprint or PIN right now.</string>
+    <string name="settings_lock_delay_title">Lock again after</string>
+    <string name="settings_lock_delay_immediately">Immediately</string>
+    <string name="settings_lock_delay_30_seconds">30 seconds in the background</string>
+    <string name="settings_lock_delay_1_minute">1 minute in the background</string>
+    <string name="settings_lock_delay_5_minutes">5 minutes in the background</string>
+    <string name="settings_lock_delay_15_minutes">15 minutes in the background</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_permission_refused">Android didn\'t give Copper permission, so this stays off. You can allow it in Android\'s settings, under Permissions.</string>
+    <string name="settings_open_android_settings">Open Android settings</string>
+</resources>

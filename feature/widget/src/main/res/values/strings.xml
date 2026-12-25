@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Copper cash</string>
+    <string name="widget_description">Today\'s cash spending, with buttons to add an entry</string>
+    <string name="widget_loading">Loading…</string>
+    <string name="widget_cash_today">Cash today</string>
+    <string name="widget_add">Add a cash entry</string>
+    <string name="widget_off_title">Cash widget is off</string>
+    <string name="widget_off_body">Turn it on in Copper › Settings</string>
+    <string name="widget_feature_title">Cash widget</string>
+    <string name="widget_feature_description">Today\'s cash spend, cash in hand and add buttons on your home screen</string>
+    <string name="widget_in_hand">In hand</string>
+
+    <string name="quick_add_title">Add cash</string>
+    <string name="quick_add_cash_now">Cash · now</string>
+    <string name="quick_add_more">More</string>
+    <string name="quick_add_amount">Amount</string>
+    <string name="quick_add_amount_error">Enter an amount, like 250 or 49.50</string>
+    <string name="quick_add_spent">Spent</string>
+    <string name="quick_add_received">Received</string>
+    <string name="quick_add_note">Note (optional)</string>
+    <string name="quick_add_save">Save</string>
+    <string name="quick_add_close">Close without saving</string>
+    <string name="quick_add_saved">Saved %1$s · %2$s</string>
+    <string name="quick_add_saved_plain">Saved %1$s</string>
+    <string name="quick_add_atm_short">ATM</string>
+    <string name="quick_add_atm">ATM withdrawal</string>
+    <!-- Saved as the note of an ATM withdrawal you gave no note of your own. -->
+    <string name="quick_add_atm_note">ATM withdrawal</string>
+
+    <string name="quick_add_count_title">Cash in hand</string>
+    <string name="quick_add_count_expected">Copper expects %1$s</string>
+    <string name="quick_add_count_amount">Cash in your wallet</string>
+    <string name="quick_add_count_error">Enter what you have, like 0 or 1250</string>
+    <string name="quick_add_count_help">Copper adds one \"Cash count\" entry for the difference. It doesn\'t count as spent or received.</string>
+    <string name="quick_add_count_saved">Cash in hand: %1$s</string>
+    <!-- Saved as the note of the entry a cash count adds. -->
+    <string name="quick_add_count_note">Cash count</string>
+</resources>

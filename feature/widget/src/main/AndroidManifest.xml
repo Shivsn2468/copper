@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- The home-screen widget. Android sends it "please draw" messages; nothing runs on a timer. -->
+        <receiver
+            android:name="com.copper.feature.widget.CashWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/cash_widget_info" />
+        </receiver>
+
+        <!--
+            The quick-add sheet, opened by the widget's buttons. Not exported: only Copper's own
+            widget can open it. Its own task, kept out of Recents, so it never mixes with the app.
+        -->
+        <activity
+            android:name="com.copper.feature.widget.QuickAddActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.CopperQuickAdd"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
+
+        <!-- Only Copper's own midnight alarm can reach this. -->
+        <receiver
+            android:name="com.copper.feature.widget.MidnightReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

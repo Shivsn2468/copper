@@ -1,0 +1,106 @@
+package com.copper.feature.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.copper.core.database.LedgerRepository
+import com.copper.core.feature.FeatureIds
+import com.copper.core.model.Account
+import com.copper.core.model.Category
+import com.copper.core.model.CategorySpend
+import com.copper.core.model.Money
+import com.copper.core.model.MonthRange
+import com.copper.core.model.Totals
+import com.copper.core.model.Transaction
+import com.copper.core.model.balanceOf
+import com.copper.core.model.cashAccountId
+import com.copper.core.model.spendingByCategory
+import com.copper.core.model.totals
+import com.copper.core.settings.SettingsRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import java.time.YearMonth
+import java.time.ZoneId
+import javax.inject.Inject
+
+internal data class HomeState(
+    val month: YearMonth,
+    val totals: Totals,
+    val topCategories: List<CategorySpend>,
+    val recent: List<Transaction>,
+    val accounts: Map<Long, Account>,
+    val categories: Map<Long, Category>,
+    /** Cash you should have left, from every cash entry ever; null while the cash widget is switched off. */
+    val cashInHand: Money?,
+    /** Payments still waiting for a category, from any month; 0 while sorting is switched off. */
+    val toSort: Int = 0,
+    /** Whether "Where it went" links to other months and the year; false while that is switched off. */
+    val showSpendingLink: Boolean = false,
+)
+
+private data class Links(val toSort: Int, val spending: Boolean)
+
+@HiltViewModel
+internal class HomeViewModel @Inject constructor(
+    repository: LedgerRepository,
+    settings: SettingsRepository,
+) : ViewModel() {
+    val zone: ZoneId = ZoneId.systemDefault()
+
+    // Read when Home opens. A new month shows after Copper is next opened fresh.
+    private val month = YearMonth.now(zone)
+
+    /** Cash in hand belongs to the cash widget, so it hides when you switch that off in Settings. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val cashInHand: Flow<Money?> =
+        settings.switchedOffFeatures
+            .map { FeatureIds.CASH_WIDGET in it }
+            .distinctUntilChanged()
+            .flatMapLatest { off ->
+                if (off) {
+                    flowOf(null)
+                } else {
+                    repository.observeAccounts()
+                        .map { it.cashAccountId() }
+                        .distinctUntilChanged()
+                        .flatMapLatest { id -> repository.observeAccountTransactions(id).map { it.balanceOf(id) } }
+                }
+            }
+
+    private val links: Flow<Links> =
+        combine(repository.observeUnsorted(), settings.switchedOffFeatures) { waiting, off ->
+            Links(
+                toSort = if (FeatureIds.SORTING in off) 0 else waiting.size,
+                spending = FeatureIds.INSIGHTS !in off,
+            )
+        }.distinctUntilChanged()
+
+    /** Null until the first read from the database. */
+    val state: StateFlow<HomeState?> = combine(
+        repository.observeTransactions(MonthRange.of(month, zone)),
+        repository.observeAccounts(),
+        repository.observeCategories(),
+        cashInHand,
+        links,
+    ) { items, accounts, categories, cash, links ->
+        HomeState(
+            month = month,
+            totals = items.totals(),
+            topCategories = items.spendingByCategory().take(5),
+            recent = items.take(5), // the database gives newest first
+            accounts = accounts.associateBy { it.id },
+            categories = categories.associateBy { it.id },
+            cashInHand = cash,
+            toSort = links.toSort,
+            showSpendingLink = links.spending,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+}

@@ -1,0 +1,48 @@
+package com.copper.core.database
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+
+@Database(
+    version = 1,
+    exportSchema = true,
+    entities = [
+        AccountEntity::class,
+        CategoryEntity::class,
+        TransactionEntity::class,
+        RuleEntity::class,
+        PersonEntity::class,
+    ],
+)
+abstract class CopperDatabase : RoomDatabase() {
+    abstract fun accountDao(): AccountDao
+    abstract fun categoryDao(): CategoryDao
+    abstract fun transactionDao(): TransactionDao
+    abstract fun ruleDao(): RuleDao
+
+    companion object {
+        const val FILE_NAME = "copper.db"
+
+        /**
+         * Opens the database, encrypted on disk with SQLCipher (AES-256) using [passphrase].
+         * A future schema change must add a tested migration here; there is deliberately no
+         * destructive fallback, so an update can never wipe your history.
+         */
+        fun openEncrypted(context: Context, passphrase: ByteArray, name: String = FILE_NAME): CopperDatabase {
+            System.loadLibrary("sqlcipher")
+            return Room.databaseBuilder(context.applicationContext, CopperDatabase::class.java, name)
+                .openHelperFactory(SupportOpenHelperFactory(passphrase))
+                .addCallback(SeedDefaults)
+                .build()
+        }
+    }
+}
+
+/** Adds any missing default accounts and categories each time the database opens. */
+internal object SeedDefaults : RoomDatabase.Callback() {
+    override fun onOpen(db: SupportSQLiteDatabase) = seedDefaults(db)
+}

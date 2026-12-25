@@ -1,0 +1,31 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+*.apk
+*.aab
+*.ap_
+*.dex
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Machine-specific
+local.properties
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
+
+# Signing keys and passwords: never commit
+*.jks
+*.keystore
+*.p12
+keystore.properties
+signing.properties
+
+# Real messages and backups: never commit (masked samples in /samples are fine)
+/private/
+/samples/raw/
+*.copperbackup

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_food">Food and dining</string>
+    <string name="category_groceries">Groceries</string>
+    <string name="category_transport">Transport</string>
+    <string name="category_fuel">Fuel</string>
+    <string name="category_shopping">Shopping</string>
+    <string name="category_bills">Bills and utilities</string>
+    <string name="category_recharge">Recharge</string>
+    <string name="category_rent">Rent</string>
+    <string name="category_health">Health</string>
+    <string name="category_entertainment">Entertainment</string>
+    <string name="category_travel">Travel</string>
+    <string name="category_education">Education</string>
+    <string name="category_personal_care">Personal care</string>
+    <string name="category_gifts">Gifts</string>
+    <string name="category_emi">EMI and loans</string>
+    <string name="category_fees">Fees</string>
+    <string name="category_investments">Investments</string>
+    <string name="category_other">Other</string>
+    <string name="category_salary">Salary</string>
+    <string name="category_refund">Refund</string>
+    <string name="category_cashback">Cashback</string>
+    <string name="category_interest">Interest</string>
+    <string name="category_other_income">Other income</string>
+    <!-- One for money sent, one for money received; only one of them is offered at a time. -->
+    <string name="category_family">Family and friends</string>
+    <string name="category_unsorted">Not sorted yet</string>
+    <!-- A move of your own money, such as an ATM withdrawal or a cash count: no category needed. -->
+    <string name="category_transfer">Transfer</string>
+    <!-- Category · account · time, e.g. "Groceries · Cash · 9:30 am" -->
+    <string name="transaction_row_detail">%1$s · %2$s · %3$s</string>
+</resources>

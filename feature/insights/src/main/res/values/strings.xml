@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="insights_title">Spending by category</string>
+    <string name="insights_feature_description">Shows how much went to each category in any month or a whole year. Opens from \"Where it went\" on Home.</string>
+    <string name="insights_back">Back</string>
+    <string name="insights_month">Month</string>
+    <string name="insights_year">Year</string>
+    <string name="insights_previous">Earlier</string>
+    <string name="insights_next">Later</string>
+    <string name="insights_spent">Spent</string>
+    <string name="insights_received">Received</string>
+    <string name="insights_credit_amount">+%1$s</string>
+    <string name="insights_categories">Categories</string>
+    <string name="insights_months">Month by month</string>
+    <string name="insights_payments">Payments</string>
+    <string name="insights_none">Nothing spent here.</string>
+    <!-- A category's share of everything spent, e.g. "24%" -->
+    <string name="insights_percent">%1$d%%</string>
+    <string name="insights_percent_small">Under 1%%</string>
+</resources>

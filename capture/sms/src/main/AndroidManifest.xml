@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        Bank SMS (Phase 3). Asked for only when you switch "Bank SMS" on in Settings.
+        RECEIVE_SMS: see each SMS as it arrives. READ_SMS: read this month's from the inbox.
+        Copper never sends SMS and still has no internet permission.
+    -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.READ_SMS" />
+
+    <application>
+        <!-- Only Android's SMS system can call this (BROADCAST_SMS). -->
+        <receiver
+            android:name="com.copper.capture.sms.SmsReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

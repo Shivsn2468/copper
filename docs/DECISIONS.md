@@ -1,0 +1,269 @@
+# Decisions
+
+- **D-001: The app is called Copper; its application ID is `com.copper.tracker`.** Android treats a
+  changed ID as a different app with its own data, so it must not change once real data is in use.
+- **D-002: compileSdk is 37, targetSdk and minSdk stay 35.** Current AndroidX libraries refuse to
+  compile against anything older than 37. compileSdk does not change how the app behaves on the phone.
+- **D-003: Kotlin 2.4.21, not 2.5.0.** Hilt 2.61 (needed from Phase 1) is built against Kotlin 2.3.
+- **D-004: `FeatureEntry` lives in its own module, `core/feature`.** The plan's module list had no place
+  for it, and features may depend only on `core`.
+- **D-005: Modules, libraries and `FeatureEntry` members are added in the phase that first uses them.**
+  Hilt, Room, Glance, Vico and the rest are not in the build yet.
+- **D-006: The Android SDK is in `C:\Android\Sdk`.** Android Studio must be pointed there on first run.
+- **D-007: Money is whole paise in a `Long`, wrapped in the `Money` value class.** Overflow throws
+  instead of wrapping.
+- **D-008: Default accounts and categories have fixed ids.** Accounts 1–3 (Kotak, Jupiter, Cash),
+  spending categories 1–18, income 101–105. Categories you add start at 1000, so a default is never
+  confused with yours.
+- **D-009: Default category names live in strings.xml, not the database.** A category row stores
+  either a `DefaultCategory` or a custom name. Account names ("Kotak", "Cash") are stored as data,
+  because you may rename them.
+- **D-010: A transaction's amount is always positive; `Direction` says debit or credit.** No
+  category means it waits in the review inbox.
+- **D-011: Fields for later phases are in `Transaction` from the start** (`upiReference`,
+  `isTransfer`, `isIgnored`, `source`), so Phases 4 and 5 need no database migration for them.
+  Transfers and ignored entries never count towards spent or received.
+- **D-012: Timestamps are `Instant`s; months are cut in the phone's time zone** (`MonthRange`).
+- **D-013: The database passphrase is 32 random bytes, wrapped with AES-256-GCM by a Keystore key.**
+  The wrapped copy is in `noBackupFilesDir/copper_db_key.bin`. The Keystore key does not require the
+  phone to be unlocked, because bank SMS arrive while it is locked; the app lock (task 3) guards the
+  screens.
+- **D-014: If the database exists but its key file is missing, the app refuses to open** rather than
+  making a new key and showing an empty app. Nothing is deleted.
+- **D-015: No SQL foreign keys.** Accounts and categories are archived, never deleted, so references
+  stay valid; this also avoids enabling `PRAGMA foreign_keys` on every SQLCipher connection.
+- **D-016: Defaults are seeded with `INSERT OR IGNORE` each time the database opens,** so a new
+  default reaches existing installs and your renames are kept.
+- **D-017: No destructive migration fallback.** Every schema version is exported to
+  `core/database/schemas` and committed; each schema change ships with a tested migration.
+- **D-018: Database unit tests run on Robolectric with plain SQLite** (schema, queries, mapping).
+  Encryption itself is checked by on-device tests, since SQLCipher's native library cannot run on the JVM.
+- **D-019: `LedgerRepository` in `core/database` is the only way features touch the ledger.**
+- **D-020: The app lock is optional and starts off.** You switch it on in Settings; when it is on,
+  the app asks for your fingerprint or phone PIN. With it off, anyone using your unlocked phone can open
+  Copper, but the data on disk stays encrypted either way.
+- **D-021: Screenshots stay allowed.** No `FLAG_SECURE`, so screenshots and the recent-apps preview work
+  normally. The "hide amounts" switch is still planned.
+- **D-022: Small settings live in a new `core/settings` module, stored with DataStore.** The first
+  settings are the app lock switch and its delay; feature switches will join them.
+- **D-023: Lock rules.** Lock on a fresh start and after the chosen time in the background
+  (Immediately, 30 s, 1 min (default), 5 min, 15 min). Time is measured with a clock the phone's time
+  setting cannot change. Time spent in the phone's PIN screen during a check does not count, and turning
+  the phone sideways is not leaving the app.
+- **D-024: Turning the lock on asks for your fingerprint or PIN first,** so you cannot switch on a lock
+  that doesn't work. Fingerprints must be Android's "strong" class; the phone PIN is the fallback.
+- **D-025: If the phone loses its screen lock, the lock screen says so and offers to turn the app lock
+  off,** instead of leaving you stuck. Nobody can remove a screen lock without knowing it.
+- **D-026: The app stays underneath the lock screen** so you return to the same screen; while covered it
+  takes no taps and is hidden from TalkBack.
+- **D-027: Data-extraction rules exclude everything from cloud backup and device-to-device transfer.**
+  `allowBackup="false"` alone doesn't stop transfer to a new phone on Android 12 and later.
+- **D-028: Permissions: `USE_BIOMETRIC` only.** The biometric library also adds `USE_FINGERPRINT`, used
+  only before Android 9; the manifest removes it. Neither asks you anything.
+- **D-029: Biometric 1.4.0's Compose launcher (`rememberAuthenticationLauncher`), no FragmentActivity.**
+- **D-030: Settings is part of the app shell and cannot be switched off,** unlike other features.
+- **D-031: Install Copper from Android Studio or this laptop, not from GitHub's APKs.** Each GitHub build
+  is signed with a throwaway key, so it can't update a copy from the laptop and vice versa.
+- **D-032: Features link to each other only through `AppNavigator` and `SharedRoutes` in `core/feature`.**
+  Home's + button and recent list open the editor that lives in `feature/transactions` without depending on it.
+- **D-033: The database opens on first use, on a background thread.** `LedgerRepository` takes a
+  `dagger.Lazy<CopperDatabase>` and runs every read and write on `Dispatchers.IO`, so reading the key from the
+  Keystore never freezes a screen.
+- **D-034: The add/edit form keeps what you type as text until you save** (`TransactionForm`), and
+  `Money.parse` decides what counts as an amount: digits, commas, one point, at most two decimals, more than
+  zero and at most ₹10 crore.
+- **D-035: New hand-typed entries start as cash spending, now, to the minute.** Editing keeps the exact
+  original time, the source and fields the screen doesn't show (UPI reference, transfer, ignored).
+- **D-036: A manual entry may be saved without a category;** it shows as "Not sorted yet" and will go to the
+  review inbox in Phase 5.
+- **D-037: Deleting asks first and removes the entry for good.** No silent deletes anywhere.
+- **D-038: Transactions shows one month at a time, grouped by day in the phone's time zone; you can't move past
+  the current month.** Home shows this month's totals, the top 5 spending categories and the last 5 entries.
+  Search and filters come in Phase 6.
+- **D-039: The bottom bar shows on each tab's main screen and hides on the editor.**
+- **D-040: The widget uses Jetpack Glance 1.2.0** (newest stable on 21 Dec 2026; 1.3 is alpha) and lives in
+  `feature/widget`. Glance brings WorkManager, whose manifest adds `WAKE_LOCK`, `ACCESS_NETWORK_STATE`,
+  `RECEIVE_BOOT_COMPLETED` and `FOREGROUND_SERVICE`. None asks you anything, there is still no `INTERNET`,
+  and Copper never starts a foreground service. Kept for now; Phase 11 checks whether the foreground-service
+  and network-state ones can be removed safely.
+- **D-041: The widget updates on events only.** `updatePeriodMillis="0"`. `LedgerRepository` tells every
+  `LedgerListener` (a Hilt `@IntoSet` set, empty by default) after each save or real delete; the widget's
+  listener calls `updateAll`. While Glance keeps a widget live (~45 s after a redraw), it watches the ledger's
+  flows directly, because `update` does not rerun `provideGlance` then. A failing listener never undoes a save.
+- **D-042: "Today" resets with one alarm just after midnight:** `AlarmManager.set(RTC, …)`, inexact and not a
+  wake-up alarm, so it fires the next time the phone is in use. Set again on each redraw; cancelled when the
+  widget is switched off or the last one is removed. No permission needed.
+- **D-043: Widget numbers.** "Cash today" is cash-account spending that counts in totals, today in the phone's
+  time zone. The 4 buttons are your most-used cash spending categories in the last 60 days (by how often, ties
+  to the one used last), filled with Food, Groceries, Transport, Shopping, then other spending categories.
+- **D-044: A widget button opens the add screen with Cash and its category picked,** until the quick-add sheet
+  (Phase 2 task 2) replaces it. The intent carries `AppLinks` extras to `MainActivity` (clear-top, single-top,
+  so an open Copper is reused) and the shell opens `SharedRoutes.newTransaction(account, category)`. The app
+  lock still applies.
+- **D-045: Features can be switched off.** `FeatureEntry` gained `canSwitchOff`, `description` and
+  `onSwitched`, and `startRoute` may be null (no tab). `SettingsRepository.switchedOffFeatures` stores only the
+  ids you turned off. Settings lists them under "Features" from a `FeatureCatalog` the app provides. Home,
+  Transactions and Settings can't be switched off (other features rely on the editor route). A switched-off
+  widget shows "Cash widget is off" and doesn't open the ledger.
+- **D-046: The widget shows today's cash total on the home screen even when the app lock is on.** Agreed by the
+  owner on 21 Dec 2026.
+- **D-047: Widget buttons open a quick-add sheet** (replaces D-044's route into the editor). `QuickAddActivity`
+  in `feature/widget`: a translucent, non-exported activity with its own task (`taskAffinity=""`,
+  `excludeFromRecents`), `stateAlwaysVisible|adjustResize`. Compose draws the scrim and the sheet itself (no
+  `ModalBottomSheet`). A category button opens a compact sheet (category, amount, Save); **+** opens it with
+  Spent/Received, every active category of that kind, and a note. The keyboard's Done key saves. It gets the
+  ledger through the `WidgetDependencies` entry point and a plain `ViewModel` (no Hilt plugin in the module).
+- **D-048: The quick-add sheet asks for no fingerprint, even with the app lock on.** It shows only category
+  names, no entries or totals. Trade-off: someone holding the unlocked phone could add an entry. "More" goes
+  through `MainActivity` and the lock as usual. The owner's choice, 21 Dec 2026.
+- **D-049: Leaving the sheet cancels it.** `onStop` (not a rotation) finishes the activity, so no half-typed
+  entry waits in a background task, and a later tap always starts a fresh sheet.
+- **D-050: Sheet entries are cash, timed now to the minute, `TransactionSource.WIDGET`.** "More" passes the
+  amount (paise), spent/received and note through `AppLinks` extras → `NewEntryRequest` →
+  `SharedRoutes.newTransaction(...)` (new optional nav args `amount`, `received`, `note`; the note is
+  `Uri.encode`d) → `TransactionForm.new`.
+- **D-051: Cash in hand is every Cash entry ever that isn't ignored: money in adds, money out takes away.**
+  Transfers count (an ATM withdrawal puts cash in your wallet) although they never count as spent or
+  received. It may go below zero, which means something wasn't added. `balanceOf(accountId)` in `core/model`
+  (`Cash.kt`, tested); the ledger reads it with a new query, `observeAccountTransactions(accountId)`
+  (`TransactionDao.observeForAccount`), so the database layout didn't change (still version 1).
+- **D-052: ATM withdrawals are added by hand from the widget's + sheet until Phase 3.** A third choice
+  (Spent · Received · **ATM**) saves a cash credit with `isTransfer = true`, no category, source WIDGET, and
+  the note "ATM withdrawal" unless you typed one. "More" is hidden for ATM, because the full add screen can't
+  mark a transfer. Only the cash side is saved; the bank side arrives with SMS capture in Phase 3.
+- **D-053: The starting balance is a cash count.** Tapping "In hand" on the widget opens the sheet as "Cash in
+  hand": you type what is in your wallet (₹0 allowed) and `cashCountEntry()` saves one transfer for the
+  difference, note "Cash count" (nothing if it already matches). The same tap fixes drift later. It lives in
+  the encrypted database, not in settings, so the amount stays encrypted and Phase 10's backups carry it.
+- **D-054: Cash in hand shows on the widget and on Home** (the owner's choice, 21 Dec 2026). Home's line is
+  read-only and hides while the cash widget is switched off. The shared id is `FeatureIds.CASH_WIDGET` in
+  `core/feature`, so Home needn't depend on `feature/widget`; `feature/home` now uses `core/settings`.
+  `cashAccountId()` moved to `core/model` for both.
+- **D-055: A transfer with no category reads "Transfer" in lists,** not "Not sorted yet" (`TransactionRow`).
+- **D-056: Sample SMS are copied over USB with adb, and OTPs are filtered out on the phone.**
+  `tools/samples/pull-sms.sh` runs `content query` on the phone's SMS inbox for senders `…-KOTAKB` and
+  `…-FEDBNK` only. Its `--where` clause drops any message containing OTP, "one time", "verification code",
+  "passcode" or "do not share", so those never reach the laptop. The result goes to `samples/raw/all.txt`
+  (git-ignored) and the script prints counts only. Android 15 allowed this over adb without any app.
+- **D-057: Masking keeps the shape and fakes the values, the same fake every time.** `tools/samples/mask.awk`
+  (run with `classify.awk`) picks up to 3 of each message type per bank, plus differently worded ones, and
+  fakes: account and card digits (`X1111`, `XX2222`, `XX3333`, `XX4444`; also Federal's "SMS NO 1234"),
+  UPI IDs (`user1@ibl`, bank handle kept), phone numbers (`90000…`), references of 9+ digits and
+  letter-and-digit UTRs (same length, `9000…`), balances (`12,345.67`), the owner's first name, every capitals
+  name after "to/from/by/beneficiary", and every Federal UPI payee (`PERSON A`, `PERSON B` …, shops too,
+  because names can't be told from shops). Amounts after Rs/INR/₹ are faked too (the owner's choice: no
+  real spending on GitHub): same number of rupee digits, commas kept, `.00` kept,
+  other paise become `.50`, and the same real amount always gets the same fake. Card merchants
+  (`at SPOTIFY`, `spent@ ZEPTO`) and mixed-case merchants (`to Spotify`) stay. `fake_dates.py` then gives every
+  message made-up dates and times. The real-to-fake key is
+  `samples/raw/mask-key.txt`.
+  A leak check compares the key with the masked files.
+- **D-058: Jupiter's SMS come from Federal Bank's senders (`…-FEDBNK`, with `-S`/`-T` endings); none says
+  "Jupiter".** Federal's OTPs come from `…-FEDOTP` and are never read. Kotak uses `…-KOTAKB` (OTPs included,
+  filtered by text). Four `…-KOTAKD` messages were left out (not sure what they are). To be confirmed by
+  the owner in Phase 3 task 2. **Confirmed by the owner on 2026-12-21** (see D-059).
+- **D-059: The SMS readers know a bank by the middle of the sender name only.** Kotak = senders ending
+  `-KOTAKB`, Jupiter = `-FEDBNK`, each with an optional `-S`/`-T`/`-P`/`-G` ending (Indian sender-type
+  suffixes); the two-letter start (`AX-`, `VM-`, `JD-` …) is a telecom code and changes, so it is ignored.
+  `-FEDOTP` is never read. `-KOTAKD` (Kotak app alerts: wrong MPIN, eKYC, UPI ID created; no payments)
+  is left out for now, so it can't clutter the "Unrecognised messages" screen; easy to add later.
+  Every `-FEDBNK` message is treated as Jupiter.
+- **D-060: Bank SMS readers live in `capture/sms`** (Android library, depends only on `core/model`), as in
+  PLAN.md's module layout. `SmsReader.read(sender, body)` returns `BankSms(bank, reading)` or null for other
+  senders; a reading is `SmsReading.Payment` (direction, `Money`, `PaymentMethod` UPI/CARD/ATM/NEFT/IMPS/OTHER,
+  counterparty, `upiReference`, `reference`, `isReversal`), `Skipped(SkipReason)` or `Unrecognised`. One
+  `BankSmsParser` object per bank (`KotakParser`, `JupiterParser`), each a list of `PaymentPattern`s, behind
+  shared `SmsRules`. Named `BankSmsParser`, not PLAN.md's `TransactionParser`, because notification parsers
+  (Phase 4) take different input.
+- **D-061: Order of checks: OTP → failed → mandate → advance notice → bank patterns → unrecognised/not money.**
+  OTPs first, so one can never land in the "Unrecognised" list. Failed = failed/declined/unsuccessful/rejected
+  unless the SMS says "credited". "Unrecognised" = an amount (Rs/INR/₹) plus a money verb, but no pattern.
+  Parsers don't read the date inside the SMS: the payment's time will be the SMS's arrival time (task 4).
+- **D-062: A reversal's 12-digit reference goes in `reference`, not `upiReference`,** because it is the
+  original payment's; Phase 4's duplicate check would otherwise merge the two. Card "Ref" numbers from Federal
+  Bank also go in `reference`.
+- **D-063: Sample tests read `samples/*.txt` through the `copper.samples` system property** set in
+  `capture/sms/build.gradle.kts`; `KotakSamplesTest`/`JupiterSamplesTest` hold one expected reading per sample
+  id and fail if a sample has no expectation. The masker now keeps `ECOM`/`POS` (bank words, not names).
+- **D-064: Bank SMS is a switchable feature (`BankSmsFeature`, id `bank_sms`) in `capture/sms`,** registered in
+  the app like the widget. `FeatureEntry` gained `requiredPermissions` (Settings shows the switch as on only while
+  they're granted, asks when switched on, and offers "Open Android settings" if refused) and `onAppOpened`
+  (called from `MainActivity.onStart` for switched-on features with their permissions). Permissions
+  `RECEIVE_SMS` and `READ_SMS`; Copper never sends SMS and still has no INTERNET. Installed over adb, Android
+  marks them `RESTRICTION_INSTALLER_EXEMPT`, so no extra unlock step was needed.
+- **D-065: Saving runs only on events: the SMS arriving (`SmsReceiver`, `goAsync`), switching on, and opening
+  Copper (catch-up).** Catch-up reads the inbox from the "read up to" mark minus 10 minutes, or from the 1st of the
+  month the first time; only catch-up moves the mark, so an SMS missed during a restart is still found. The phone
+  is asked only for `-KOTAKB`/`-FEDBNK` messages. A payment's time is the SMS's sent time (`date_sent`, the same
+  as the receiver's `timestampMillis`). Saves run one at a time; `LedgerRepository.addAll` tells listeners once.
+- **D-066: Doubles: same account, direction and amount, and either the same UPI number or (without one) within
+  2 minutes.** Different UPI numbers are different payments. An entry you added by hand moments earlier counts.
+  An ATM SMS adds a bank debit and a cash credit, both transfers with the note "ATM withdrawal"; the cash side is
+  skipped if a transfer of the same amount is already in Cash that day (e.g. added from the widget, D-052).
+  Reversals get the note "Reversal". SMS entries have no category until Phase 5.
+- **D-067: "Unrecognised messages" are read from the inbox each time, never stored.** `Unrecognised.load` asks
+  the phone for `-KOTAKB`/`-FEDBNK` SMS from the last 60 days and keeps those `SmsReader` calls `Unrecognised`
+  (OTPs are skipped first, so they never appear). No database table, no migration, no copy or share button
+  (clipboards can be kept or synced by keyboards); to add samples, the owner connects the phone and the laptop
+  scripts pull and mask them (D-056, D-057). Linked from Settings through `FeatureEntry.settingsLinks`
+  (`FeatureLink(title, route, count)`, shown while the feature is on, counted on each visit) and
+  `AppNavigator.open(route)`. The only wording left unrecognised is an older
+  Federal Bank one.
+- **D-068: Payment-app notifications are read by `capture/notifications` (`PaymentNotificationsFeature`, id
+  `payment_notifications`),** listening only to six exact package names: PhonePe `com.phonepe.app`, Google Pay `com.google.android.apps.nbu.paisa.user`, Paytm
+  `net.one97.paytm`, Amazon Pay = the Amazon shopping app `in.amazon.mShop.android.shopping` (there is no separate
+  Amazon Pay app; its shopping notifications pass the filter and are for the parsers to ignore), BHIM
+  `in.org.npci.upiapp`, MobiKwik `com.mobikwik_new`. The bank apps (Kotak 811, Jupiter) are not listened to.
+  `PaymentNotificationListener.onNotificationPosted` checks the package first; `PaymentNotifications.accept`
+  (pure, tested) then drops empty ones and any with OTP-like text in title, text or big text, and prefers
+  `EXTRA_BIG_TEXT` over `EXTRA_TEXT`. Task 1 saves nothing. The listener is bound by the system: no foreground
+  service, timer or wakelock.
+- **D-069: `FeatureEntry.specialAccess` (`SpecialAccess`: `isGranted`, `settingsIntent`, `fallbackIntent`) for
+  access granted on an Android settings page;** `FeatureEntry.hasAccess(context)` = permissions and special access,
+  used by Settings (switch shows on only with access) and `MainActivity.onAppOpened`. Switching on stores "on"
+  and calls `onSwitched` first (which enables the listener component, so Android lists it), then opens
+  `ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS` for Copper's component (fallback: the full list). Switching off
+  in Copper disables the listener component (`setComponentEnabledSetting`), which unbinds it; switching on again
+  re-enables it and calls `requestRebind`. Access revoked in Android → Copper's switch shows off. Note: while the
+  switch is off in Copper, Copper isn't listed on Android's notification access page.
+- **D-070: The OTP word check moved from `SmsRules` to `core/model` `Otp.looksLikeOtp`,** shared by SMS and
+  notifications; same words as before, SMS behaviour unchanged.
+- **D-071: UPI Lite and wallet balances get separate accounts (owner's choice, 2026-12-21),** one
+  per wallet or Lite balance in use. Their payments usually send no bank SMS, so the app notification is the only record. Topping
+  one up is a transfer from the bank account (like an ATM withdrawal into Cash, D-052), so each balance stays
+  right. Built when notification payments are first saved (Phase 4 tasks 3–4), not in the parser task.
+- **D-072: Categories first; the notification parsers are paused (owner's choice, 2026-12-25).** The owner's main
+  need is spending per category, and payment notifications appear only sometimes (none in the shade on two tries).
+  Bank SMS name the payee for nearly every payment, so part of Phase 5 is built on `phase-4-upi` before Phase 4
+  tasks 2-4. The listener stays in place and saves nothing.
+- **D-073: Sorting is a switchable feature (`feature/sorting`, id `sorting`).** `Sorting.choose` (core/model):
+  your remembered payees, then `KnownShops`, else it waits. Runs in `LedgerRepository.sortUnsorted()` after SMS are
+  saved, on opening Copper and on switching on; it only touches entries with no category. A category you clear by
+  hand can therefore be filled again. Rules match the payee's name (case and spaces ignored) and never put money
+  received into a spending category or the reverse. The existing `rules` table is used, so no database migration.
+- **D-074: Moves between own accounts are left out of spending** in two ways: the same UPI number leaving one
+  account and arriving in another for the same amount, or a payee you mark "My own account". Jupiter sends no SMS
+  for money received, so Kotak to Jupiter can only be caught the second way. That choice is stored as a rule with
+  category id 0 (`Rule.OWN_TRANSFER`). The add/edit screen has a "Between my own accounts" switch to undo it.
+- **D-075: Until notifications prove reliable, a UPI Lite or wallet top-up counts as spending** (changes D-071's
+  "top-up is a transfer" for now). Otherwise that money would vanish from the totals. No wallet accounts yet.
+- **D-076: Changing an entry's category asks "All of them" or "Just this one".** "All of them" remembers the payee
+  and moves its earlier entries from the old category, so one wrong tap is put right in one go.
+- **D-077: "Family and friends" added as a default category both ways (owner's choice, 2026-12-25):** `FAMILY`
+  (19, spending) and `FAMILY_INCOME` (106, income), same name, different icon and colour. Seeding on open adds them
+  to existing databases; no migration. Two records because a category is either spending or income. Money lent and
+  returned can use "My own account" (not counted) until Phase 9.
+- **D-078: Older bank SMS are added on request (owner asked for the whole year, 2026-12-25).** Settings, under Bank SMS,
+  "Add older payments": 1 January to the end of last month (in January, the whole year before). It shows the count
+  first and adds only on a tap. Same doubles check as every SMS, so a second go adds nothing. An old ATM withdrawal
+  adds only the bank's side, so today's "Cash in hand" stays right. The catch-up mark isn't moved.
+- **D-079: Spending by category for any month or year is its own switchable feature (`feature/insights`, id
+  `insights`), part of Phase 6 brought forward (owner's choice, 2026-12-25).** No tab: Home's "Where it went" opens
+  it with "By month and year", also while the month is still empty. Categories show money spent only; own transfers
+  and ignored entries are left out, and refunds don't reduce a category (same rule as Home). Tapping a category lists
+  its payments; tapping a month in the year view opens that month.
+- **D-080: The public GitHub repository holds only checked snapshots, never the working history (owner, 2026-12-25).**
+  Daily work stays on the laptop and in a private repository (remote `origin`). `tools/privacy/publish.sh` makes one
+  commit of the current files for the public one (remote `public`) with GitHub's no-reply address. First
+  `tools/privacy/check.py` compares it with the real SMS in `samples/raw`, printing only kinds and places. The sample
+  masker also hides AutoPay codes, bank prefixes in references and short-link codes, and dates are made up.

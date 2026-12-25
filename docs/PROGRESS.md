@@ -1,0 +1,121 @@
+# Progress
+
+`[x]` done, `[~]` in progress, `[ ]` remaining. Task wording comes from PLAN.md.
+
+## Phase 0 — Setup and skeleton
+
+- [x] Install Android Studio on Windows (it includes the JDK and Android SDK) and Git
+- [x] On the phone: turn on Developer options, then USB debugging or Wireless debugging
+- [x] Ask Claude Code to create the multi-module project, version catalog and `CLAUDE.md`
+- [x] Create a GitHub repository and push the first commit, then add the tracking files, the /start and /wrap-up commands and a GitHub Actions build (see Working with Claude Code)
+- [x] Build the design system: colours, type scale, category colours and icons, light and dark themes
+
+**Done when:** the app installs from Android Studio and shows an empty Home screen in both themes.
+
+## Phase 1 — Core ledger and security
+
+- [x] Data model: Transaction, Account, Category, Rule, Person
+- [x] Room database encrypted with SQLCipher, key wrapped by the Android Keystore
+- [x] Optional app lock with biometrics or PIN (off until switched on), no internet permission, cloud backup off
+- [x] Accounts: Kotak, Jupiter and Cash
+- [x] Default categories. Spending: Food and dining, Groceries, Transport, Fuel, Shopping, Bills and utilities, Recharge, Rent, Health, Entertainment, Travel, Education, Personal care, Gifts, EMI and loans, Fees, Investments, Other. Income: Salary, Refund, Cashback, Interest, Other income
+- [x] Add, edit and delete transactions; Transactions list; Home summary. Months run from the 1st to the last day of the month
+
+**Done when:** you add 10 entries, close the app, and on reopening every entry is still there, and it asks for your fingerprint if you switched the lock on. — **Passed on the phone, 21 December 2026.**
+
+## Phase 2 — Cash widget
+
+- [x] Glance widget showing today’s cash spend and your top category chips — confirmed on the phone, 21 December 2026
+- [x] Quick-add sheet that opens over the home screen with the number pad focused — confirmed on the phone, 21 December 2026
+- [x] Cash account balance: ATM withdrawals add to it, cash spending takes from it — confirmed on the phone, 21 December 2026
+
+**Done when:** chip, amount, save takes 3 taps and the Home screen updates at once. — **Passed on the phone, 21 December 2026.**
+
+## Phase 3 — Bank SMS capture
+
+- [x] Collect 20 to 30 real SMS per bank and mask account numbers and names. Cover card payments, UPI debits and credits, ATM withdrawals, NEFT and IMPS, refunds, salary, interest, reversals and failed payments — 32 Kotak and 25 Jupiter samples masked (amounts too) and committed. Still without a sample: refunds, interest, Kotak ATM, Jupiter credits
+- [x] Confirm each bank’s sender IDs from your own inbox. Jupiter accounts are held with a partner bank, so its SMS may come from that bank’s sender ID — Kotak `-KOTAKB`, Jupiter = Federal Bank `-FEDBNK`; confirmed by you, 21 December 2026
+- [x] One parser per bank, with a unit test for every sample message — `capture/sms`: Kotak and Jupiter readers, all 57 samples pass (nothing to see on the phone until task 4)
+- [x] SMS receiver plus a one-time inbox import of messages from the 1st of the current month — confirmed on the phone, 21 December 2026: this month imported, and a real ₹1 UPI payment showed within 5 seconds
+- [x] “Unrecognised messages” screen listing bank SMS that failed to parse, so you can send samples to Claude Code — confirmed on the phone, 21 December 2026
+
+**Done when:** every sample passes its test and a real payment shows up in the app within 5 seconds. — **Passed on the phone, 21 December 2026.**
+
+## Phase 4 — UPI notifications and duplicate check
+
+*Tasks 2 to 4 are paused: categories come first (your choice, 25 December 2026).*
+
+- [x] Notification listener limited to PhonePe, Google Pay, Paytm, Amazon Pay, BHIM and MobiKwik — `capture/notifications`, "Payment notifications" switch; confirmed on the phone, 21 December 2026 (nothing saved until task 2)
+- [ ] Parsers for amount, payee name and UPI reference number for each app
+- [ ] Duplicate check: match on the 12-digit UPI reference; if there isn’t one, match on amount and account within 3 minutes
+- [ ] Merge: keep the bank SMS as the record and add the merchant name from the app
+- [~] Detect transfers between your own Kotak and Jupiter accounts and exclude them from spending — built, waiting for your check on the phone
+
+**Done when:** one Google Pay payment produces exactly one entry showing the merchant name.
+
+## Phase 5 — Categorisation engine
+
+*Started early, on the Phase 4 branch.*
+
+- [~] Rule types (merchant name built; the others not yet): merchant name, UPI ID contains, keyword, amount range, account
+- [~] Priority order (built): your rules, then learned matches, then built-in rules, then the review inbox
+- [~] (built, waiting for your check) After you recategorise one, it asks “Always put Ramesh Kirana in Groceries?”
+- [x] Built-in rules for common Indian merchants such as Swiggy, Zomato, Blinkit, Zepto, Uber, Ola, Rapido, IRCTC, Amazon, Flipkart, Jio and Airtel
+- [x] Review inbox and bulk recategorise — the "Sort payments" screen
+- [x] Add earlier months from bank SMS ("Add older payments")
+
+**Done when:** after 2 weeks of corrections, at least 90% of new transactions land in the right category without help.
+
+## Phase 6 — Insights and search
+
+- [x] Category breakdown for any month or year, with month-by-month totals
+- [ ] Top merchants, this month compared with last
+- [ ] Full-text search and filters
+- [ ] CSV export of any filtered list
+
+**Done when:** you can answer “How much did I spend on food in the last 3 months?” in 2 taps.
+
+## Phase 7 — Budgets and alerts
+
+- [ ] Monthly limit per category, with an optional overall limit
+- [ ] Notifications at 80% and 100%, checked when a transaction is saved, not on a timer
+- [ ] Optional rollover of unspent budget into the next month
+
+**Done when:** a payment that pushes a budget past 80% triggers a notification at once.
+
+## Phase 8 — Subscriptions and bills
+
+- [ ] Detect recurring payments: same merchant, similar amount, a regular monthly or yearly gap, at least 2 occurrences
+- [ ] You confirm or dismiss each detected subscription
+- [ ] Manual bills such as rent, EMI, electricity and phone recharge
+- [ ] Reminder a set number of days before each due date, from the daily job
+- [ ] A bill is marked paid automatically when a matching transaction arrives
+
+**Done when:** a confirmed subscription shows its next date and a reminder fires before it.
+
+## Phase 9 — Lend and borrow
+
+- [ ] People list, typed by you; the app does not read your contacts
+- [ ] Mark any transaction as “lent to” or “borrowed from” someone, or split a bill
+- [ ] Running balance per person, settle-up entries and optional reminders
+
+**Done when:** a UPI payment to a friend can be marked as a loan, and their repayment clears the balance.
+
+## Phase 10 — Backup, restore and statement import
+
+- [ ] Encrypted export to a location you pick, such as Downloads or Google Drive, through Android’s file picker
+- [ ] Restore from a backup file with its password
+- [ ] Monthly reminder to make a backup
+- [ ] Import CSV statements from Kotak and Jupiter, with duplicate checks against existing entries
+
+**Done when:** a restore onto a freshly installed app gives identical data.
+
+## Phase 11 — Polish and audits
+
+- [ ] Empty states, loading states, small animations and haptics
+- [ ] Accessibility: TalkBack labels, font scaling to 200%, contrast checks
+- [ ] 3-day battery test, aiming for under 1%
+- [ ] Security checklist (see Security and privacy) verified one item at a time
+- [ ] Signed release build with R8, app icon and version 1.0
+
+**Done when:** every checklist item is ticked and you’ve used the app daily for 2 weeks without fixing anything by hand.

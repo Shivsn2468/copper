@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sorting_feature_title">Sort payments</string>
+    <string name="sorting_feature_description">Puts bank payments into categories: known shops by itself, and others the way you chose before.</string>
+    <string name="sorting_title">Sort payments</string>
+    <string name="sorting_back">Back</string>
+    <string name="sorting_explainer">Tap a name and pick a category. All its payments go there together.</string>
+    <string name="sorting_done">All sorted. New payments Copper can\'t sort by itself will show here.</string>
+    <string name="sorting_no_name">No name given</string>
+    <string name="sorting_received_from">Received from %1$s</string>
+    <string name="sorting_group_detail">%1$s · latest %2$s</string>
+    <string name="sorting_remember">Do this for new payments too</string>
+    <string name="sorting_own_account">My own account</string>
+    <string name="sorting_own_account_hint">Pick \"My own account\" if the money only moved between your accounts. It then isn\'t counted as spent or received.</string>
+    <string name="sorting_payments">Tap one payment to change only that one</string>
+    <plurals name="sorting_count">
+        <item quantity="one">%1$d payment</item>
+        <item quantity="other">%1$d payments</item>
+    </plurals>
+</resources>
