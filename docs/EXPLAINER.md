@@ -2,7 +2,7 @@
 
 *A plain-English guide to the app we are building, for someone making an app for the first time.
 Claude Code updates it at the end of every session. Last updated: 25 December 2026 (sorting into
-categories and spending by category are done).*
+categories, spending by category and comparing months are done; budgets with alerts work too).*
 
 ---
 
@@ -103,6 +103,7 @@ below it, never the ones beside it. That keeps each feature removable without br
 
  feature/sorting        puts payments into categories, and remembers your choices
  feature/insights       adds up spending by category for a month or a year
+ feature/budgets        monthly limits, and an alert when one is nearly used up
  capture/sms            reads bank SMS and says what each one means
  capture/notifications  listens to the six payment apps' notifications (Phase 4)
 ```
@@ -184,6 +185,7 @@ Plain Kotlin with no Android in it, so it's quick to test.
 | `Rule.kt` | How automatic sorting will work in Phase 5, e.g. "Swiggy → Food". |
 | `Person.kt` | Someone you lend to or borrow from (Phase 9). |
 | `Month.kt` | What "this month" means (1st to the last day, Indian time), and how to add up spent and received. |
+| `Budget.kt` | A monthly limit: for which category (or all spending), from which month, how much, and whether leftovers carry over. |
 | `Otp.kt` | Spots one-time passwords and secret codes ("OTP", "verification code", "do not share"), so bank SMS and payment notifications holding one are dropped before anything reads them. Shared by both capture boxes. Plain logic, tested. |
 | `Cash.kt` | Your **cash in hand**: every cash entry ever, money in minus money out. ATM withdrawals add to it; entries you marked "ignored" never count. Also works out the one "Cash count" entry that makes it match the cash you counted. Plain logic, tested. |
 
@@ -225,21 +227,24 @@ Plain Kotlin with no Android in it, so it's quick to test.
 
 | File | What it does |
 | --- | --- |
-| `Entities.kt` | The layout of each table (drawer): accounts, categories, transactions, rules, people. |
+| `Entities.kt` | The layout of each table (drawer): accounts, categories, transactions, rules, people, budgets, and the budget alerts already given. |
 | `Daos.kt` | The questions we can ask the cabinet, e.g. "all transactions in this month, newest first", or "every entry ever on the Cash account" (for cash in hand). |
 | `CopperDatabase.kt` | Opens the cabinet with SQLCipher's lock. |
+| `Migrations.kt` | The steps that update an older database without losing anything. The first one adds the two budget tables. |
+| `BudgetRepository.kt` | The front desk for budgets: reads and changes limits, and remembers which alerts you already got. It never touches payments. |
 | `Seeding.kt` | Puts the default accounts and categories in on first open, and adds any missing ones later. |
 | `Mapping.kt` | Translates between how data is stored and how the rest of the app uses it. |
 | `LedgerRepository.kt` | The one front desk every feature uses to read or change your transactions. After every save or delete it rings a bell for anyone listening (see the next line). |
 | `LedgerListener.kt` | The "bell": anything outside the app's screens, like the widget, can sign up to hear "the ledger just changed" and refresh itself. This is how Copper updates without checking on a timer. |
 | `DatabaseModule.kt` | Tells Hilt how to unlock and open the database when something asks for it. |
-| `schemas/.../1.json` | A snapshot of the table layout (version 1), kept so future changes can be tested safely. |
+| `schemas/.../1.json`, `2.json` | Snapshots of each version of the table layout, kept so changes can be tested safely. Version 2 added budgets. |
+| `src/sharedTest/VersionOne.kt` | Builds an old version 1 database for the tests, on the laptop and on the phone. |
 
 ### `feature/home` – the Home screen
 
 | File | What it does |
 | --- | --- |
-| `HomeScreen.kt` | Draws Home: this month's spent and received, your **Cash in hand** (only while the cash widget is on), "Where it went" (your top 5 spending categories with bars), your last 5 entries, and the + button. |
+| `HomeScreen.kt` | Draws Home: this month's spent and received, your **Cash in hand** (only while the cash widget is on), "Where it went" (your top 5 spending categories with bars), a "Budgets" card (while budgets are on), your last 5 entries, and the + button. |
 | `HomeViewModel.kt` | The helper behind Home: reads this month's entries and works out the totals, and adds up your cash in hand. It reads the settings to see whether the cash widget is switched on. |
 | `HomeFeature.kt` | Plugs Home into the app. |
 | `res/values/strings.xml` | Home's text. |
@@ -299,10 +304,25 @@ the encrypted database.
 | File | What it does |
 | --- | --- |
 | `Spending.kt` | The sums: which days a month or year covers, what was spent in each month, and each category's share. Plain logic, tested. |
+| `Comparison.kt` | Works out which days of last month to compare with, and how much was spent then in each category. Plain logic, tested. |
 | `SpendingViewModel.kt` | The helper behind the screen: remembers the month or year and the category you picked, and reads those payments. |
 | `SpendingScreen.kt` | The "Spending by category" screen. |
 | `InsightsFeature.kt` | Plugs it into the app, with its switch in Settings. |
 | `res/values/strings.xml` | The screen's words. |
+
+### `feature/budgets` – monthly limits and alerts
+
+| File | What it does |
+| --- | --- |
+| `BudgetSums.kt` | The sums: spent, left, carried over, and whether 80% or 100% is reached. Plain logic, tested. |
+| `BudgetKeeper.kt` | Hears the ledger's "bell" after each save and decides whether you should be told, once per threshold per month. Also saves the limits you set. |
+| `BudgetNotifications.kt` | Shows the alert, without any amounts, and only if you allowed notifications. |
+| `BudgetsViewModel.kt` | The helper behind the screen. |
+| `BudgetsScreen.kt` | The "Budgets" screen: a bar per budget, and the pop-ups to add, change or remove one. |
+| `BudgetsFeature.kt` | Plugs it into the app, with its switch in Settings. |
+| `AndroidManifest.xml` | Asks for Android's permission to show notifications. |
+| `res/drawable/ic_budget_alert.xml` | The small coin icon in the status bar. |
+| `res/values/strings.xml` | The screen's and the alerts' words. |
 
 ### `capture/sms` – the bank SMS readers
 
@@ -356,8 +376,8 @@ its own sums. If any check fails, the build stops.
 
 | Kind | Where it runs | What ours check |
 | --- | --- | --- |
-| Unit tests (145) | On the laptop, and on GitHub after every upload | Money formatting and reading typed amounts; category colours are readable; month boundaries at midnight; grouping by day in Indian time; totals and "Where it went" ignore transfers and ignored entries; locking the key and spotting tampering; the database saves and reads every field; every app-lock rule; settings are saved and read back; the add/edit form keeps what it should when you edit. *New in Phase 2:* the widget's "Cash today" counts only today's cash spending; its buttons pick your most-used categories and fill gaps sensibly; the ledger rings its bell after each save and delete (and a broken listener can't spoil a save); feature switches are saved; the quick-add sheet saves cash entries timed now with the right category, refuses ₹0 and amounts over ₹10 crore, and hands what you typed to the full add screen. *New in task 3:* cash in hand adds money in and takes money out, counts ATM withdrawals and skips ignored entries and other accounts; a cash count always makes the balance exactly what you counted (₹0 included); ATM withdrawals are saved as transfers with no category. *New in Phase 3:* every one of the 57 masked bank SMS in `samples/` reads exactly as expected (amount, direction, method, who with, reference); every sample has an expected answer, so a new sample without one fails; OTPs are skipped even when they mention money; unknown money messages are "unrecognised"; only `KOTAKB` and `FEDBNK` senders are read. A payment SMS becomes one entry timed when it arrived; the same SMS seen twice, or a payment already saved (same UPI number, or same amount within 2 minutes), adds nothing; two payments with different UPI numbers both count; an ATM withdrawal adds bank-out and cash-in transfers, skipping the cash side if you added it from the widget that day; a reversal is money in; the "Unrecognised" list shows only bank SMS no reader understood, newest first, and looks back 60 days. *New in Phase 4:* only the six payment apps' exact Android names get through (not look-alikes, not the Kotak or Jupiter apps, not Amazon's other apps); anything that looks like an OTP is dropped wherever it appears in a notification; a notification with no words is ignored; the longer expanded text is used when there is one. *New with sorting:* payments group by payee whatever the spelling; your choice beats the known shops; a spending choice never touches money received; putting a wrong choice right moves only that payee's payments; ordinary names aren't mistaken for shops; one UPI number out of one account and into another is a transfer. |
-| On-device tests (2) | On your phone over USB | The phone's hardware key works; the database file on the phone is really encrypted and the wrong key is refused. |
+| Unit tests (182) | On the laptop, and on GitHub after every upload | Money formatting and reading typed amounts; category colours are readable; month boundaries at midnight; grouping by day in Indian time; totals and "Where it went" ignore transfers and ignored entries; locking the key and spotting tampering; the database saves and reads every field; every app-lock rule; settings are saved and read back; the add/edit form keeps what it should when you edit. *New in Phase 2:* the widget's "Cash today" counts only today's cash spending; its buttons pick your most-used categories and fill gaps sensibly; the ledger rings its bell after each save and delete (and a broken listener can't spoil a save); feature switches are saved; the quick-add sheet saves cash entries timed now with the right category, refuses ₹0 and amounts over ₹10 crore, and hands what you typed to the full add screen. *New in task 3:* cash in hand adds money in and takes money out, counts ATM withdrawals and skips ignored entries and other accounts; a cash count always makes the balance exactly what you counted (₹0 included); ATM withdrawals are saved as transfers with no category. *New in Phase 3:* every one of the 57 masked bank SMS in `samples/` reads exactly as expected (amount, direction, method, who with, reference); every sample has an expected answer, so a new sample without one fails; OTPs are skipped even when they mention money; unknown money messages are "unrecognised"; only `KOTAKB` and `FEDBNK` senders are read. A payment SMS becomes one entry timed when it arrived; the same SMS seen twice, or a payment already saved (same UPI number, or same amount within 2 minutes), adds nothing; two payments with different UPI numbers both count; an ATM withdrawal adds bank-out and cash-in transfers, skipping the cash side if you added it from the widget that day; a reversal is money in; the "Unrecognised" list shows only bank SMS no reader understood, newest first, and looks back 60 days. *New in Phase 4:* only the six payment apps' exact Android names get through (not look-alikes, not the Kotak or Jupiter apps, not Amazon's other apps); anything that looks like an OTP is dropped wherever it appears in a notification; a notification with no words is ignored; the longer expanded text is used when there is one. *New with sorting:* payments group by payee whatever the spelling; your choice beats the known shops; a spending choice never touches money received; putting a wrong choice right moves only that payee's payments; ordinary names aren't mistaken for shops; one UPI number out of one account and into another is a transfer. *New with budgets:* 80% and 100% are reached exactly there, not a paisa before; each alerts once a month, even if payments are saved at the same moment; older payments never alert and a big import gives one notification; leftovers carry over only when switched on; an alert never shows an amount; updating the old database keeps every row. |
+| On-device tests (3) | On your phone over USB | The phone's hardware key works; the database file on the phone is really encrypted and the wrong key is refused; an encrypted old database updates without losing a payment. |
 | You, on the phone | Your hands | The final check for every phase: does it look and behave right? |
 
 ---
@@ -693,9 +713,28 @@ On Home, next to "Where it went", tap "By month and year".
 - **Month or Year:** switch at the top; the arrows go earlier or later.
 - **Categories:** every category, biggest first, with its amount and its share of what you spent.
 - **Tap a category** to see its payments. Tap a payment to change it.
+- **More or less than last month** (month view): under the total, and under each category, how much more or less you
+  spent. This month is compared with the same days of last month (on the 10th, the 1st to the 10th), so it's fair.
+  A finished month is compared with the whole month before. A category you didn't use this month shows ₹0.
 - **Month by month** (year view, below the categories): what you spent each month. Tap one to open it.
 
 Only money you spent is split by category. Money between your own accounts isn't counted.
+
+### Budgets and alerts (done, you confirmed the alert arrives)
+
+Turn it on once: Settings → Features → Budgets, and allow notifications. Home then has a "Budgets" card.
+
+- **Add a budget:** pick a category, or "All spending", and type the limit for each month. It repeats every month.
+- **The bar** shows how much is used, with what's left. It turns red only when you go over.
+- **Alerts:** the moment a payment takes a budget to 80%, and again at 100%, your phone tells you. Each comes once a
+  month. If you change a limit, that budget's alerts start afresh.
+- **Quiet when it should be:** adding older payments never alerts. If one import passes several budgets, you get one alert.
+- **On a locked phone** an alert names the budget but never an amount. Tap it to open Budgets.
+- **Carry over what's left** (off at first): unspent money is added to next month's limit. Overspending isn't taken off.
+- **Change or remove:** tap a budget. Your payments are never changed by any of this.
+
+Behind the scenes, your database got two new tables, one for limits and one for alerts already given. This was Copper's
+first **migration** (see the glossary). It was tested first, and Home showed the same amounts before and after.
 
 ### Adding the rest of the year (built; you've used it)
 
@@ -792,6 +831,13 @@ The full list with reasons is in `docs/DECISIONS.md`.
 | D-078 | Earlier months are added only when you ask, after showing how many payments were found. | You see what will happen before anything changes, and cash in hand stays right. |
 | D-079 | Spending by category has its own screen, opened from Home, for any month or year. | It answers your main question: how much went where. |
 | D-080 | Copper's code is public on GitHub, so nothing personal may go there. | Anyone can read it. `tools/privacy/check.py` compares what is about to be uploaded with your real SMS, and says where it finds a match without showing it. `publish.sh` runs it, then uploads one clean copy. |
+| D-081 | A running month is compared with the same days of last month. | Comparing 10 days with a whole month would always look like "less". |
+| D-082 | Budgets are kept in the encrypted database, which got its first migration. | They are as private as your payments, and the update keeps everything. |
+| D-083 | A limit is saved with the month it starts in. | Changing it now doesn't change how past months looked. |
+| D-084 | Each alert comes once per budget per month; older payments never alert. | You're told when it matters, without a flood. |
+| D-085 | Carrying over is a switch on each budget, off at first. | It may suit groceries but not rent. |
+| D-086 | Alerts never show amounts. | Anyone can read a notification; your amounts stay behind the app lock. |
+| D-087 | Budgets stays off until you allow notifications. | It works like Bank SMS: the switch tells the truth. |
 
 ---
 
@@ -834,7 +880,8 @@ are still useful as a check that the build works.
 | 4 – UPI notifications and duplicate check | **Started, now paused** on branch `phase-4-upi`. Task 1 (the notification listener) works on your phone |
 | 5 – Categorisation | **Started early:** sorting by payee and known shops is on your phone, and you said the amounts look right |
 | 6 – Insights and search | **Started early:** "Spending by category" is done and confirmed |
-| 7 – 11 | Not started |
+| 7 – Budgets and alerts | **Done.** You confirmed the 80% alert on your phone |
+| 8 – 11 | Not started |
 
 For the exact checklist, see `docs/PROGRESS.md`.
 

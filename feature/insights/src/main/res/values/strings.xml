@@ -17,4 +17,16 @@
     <!-- A category's share of everything spent, e.g. "24%" -->
     <string name="insights_percent">%1$d%%</string>
     <string name="insights_percent_small">Under 1%%</string>
+    <!-- The month's total against the month before: an amount, then "November" or "1–10 November" -->
+    <string name="insights_more_than">%1$s more than %2$s</string>
+    <string name="insights_less_than">%1$s less than %2$s</string>
+    <string name="insights_same_as">Same as %1$s</string>
+    <!-- The same for one category, under its bar -->
+    <string name="insights_more">%1$s more</string>
+    <string name="insights_less">%1$s less</string>
+    <string name="insights_same">Same</string>
+    <string name="insights_none_before">Nothing in %1$s</string>
+    <!-- The days compared, e.g. "1–10 November" -->
+    <string name="insights_first_days">1–%1$d %2$s</string>
+    <string name="insights_first_day">1 %1$s</string>
 </resources>

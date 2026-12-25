@@ -69,7 +69,8 @@
 ## Phase 6 — Insights and search
 
 - [x] Category breakdown for any month or year, with month-by-month totals
-- [ ] Top merchants, this month compared with last
+- [x] This month compared with last — on "Spending by category"; confirmed on the phone, 25 December 2026
+- [ ] Top merchants
 - [ ] Full-text search and filters
 - [ ] CSV export of any filtered list
 
@@ -77,9 +78,9 @@
 
 ## Phase 7 — Budgets and alerts
 
-- [ ] Monthly limit per category, with an optional overall limit
-- [ ] Notifications at 80% and 100%, checked when a transaction is saved, not on a timer
-- [ ] Optional rollover of unspent budget into the next month
+- [x] Monthly limit per category, with an optional overall limit — confirmed on the phone, 25 December 2026
+- [x] Notifications at 80% and 100%, checked when a transaction is saved, not on a timer — 80% alert confirmed on the phone, 25 December 2026
+- [x] Optional rollover of unspent budget into the next month — off at first; tested on the laptop, first visible on the phone after a month ends
 
 **Done when:** a payment that pushes a budget past 80% triggers a notification at once.
 

@@ -35,7 +35,7 @@ class EncryptedDatabaseTest {
         context.deleteDatabase(name)
         val marker = "copper-plaintext-marker"
         CopperDatabase.openEncrypted(context, passphrase.copyOf(), name).let { db ->
-            LedgerRepository(dagger.Lazy { db }).save(
+            LedgerRepository(dagger.Lazy { db }, emptySet()).save(
                 Transaction(
                     amount = Money(12_345_00),
                     direction = Direction.DEBIT,

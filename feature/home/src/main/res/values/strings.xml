@@ -13,6 +13,7 @@
         <item quantity="one">%1$d payment to sort</item>
         <item quantity="other">%1$d payments to sort</item>
     </plurals>
+    <string name="home_budgets">Budgets</string>
     <string name="home_recent">Recent</string>
     <string name="home_see_all">See all</string>
     <string name="home_add">Add transaction</string>

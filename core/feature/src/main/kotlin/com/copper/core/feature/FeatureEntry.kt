@@ -107,6 +107,7 @@ object FeatureIds {
     const val PAYMENT_NOTIFICATIONS = "payment_notifications"
     const val SORTING = "sorting"
     const val INSIGHTS = "insights"
+    const val BUDGETS = "budgets"
 }
 
 /** Every registered feature, for screens that list them (Settings). The app shell provides it. */
@@ -125,6 +126,10 @@ object AppLinks {
     const val EXTRA_AMOUNT_PAISE = "com.copper.extra.AMOUNT_PAISE"
     const val EXTRA_RECEIVED = "com.copper.extra.RECEIVED"
     const val EXTRA_NOTE = "com.copper.extra.NOTE"
+    const val EXTRA_SCREEN = "com.copper.extra.SCREEN"
+
+    /** The only screens that can be opened from outside with [EXTRA_SCREEN]; any other name is ignored. */
+    val SCREENS = setOf(SharedRoutes.BUDGETS)
 
     /**
      * Opens Copper's add screen with this account and category already picked, plus whatever
@@ -145,6 +150,9 @@ object AppLinks {
             .putExtra(EXTRA_AMOUNT_PAISE, amountPaise ?: SharedRoutes.NONE)
             .putExtra(EXTRA_RECEIVED, received)
             .putExtra(EXTRA_NOTE, note)
+
+    /** Opens Copper on one of [SCREENS], e.g. after a tap on a notification. */
+    fun openScreenIntent(context: Context, route: String): Intent = openAppIntent(context).putExtra(EXTRA_SCREEN, route)
 
     /**
      * Opens Copper where you left it. If it is already open, the same window is reused and
@@ -180,6 +188,9 @@ object SharedRoutes {
 
     /** Spending by category for any month or year. Home links to it. */
     const val SPENDING = "spending"
+
+    /** Monthly limits and what is left of them. Home and budget alerts open it. */
+    const val BUDGETS = "budgets"
 
     const val TRANSACTION_ID_ARG = "id"
     const val NEW_TRANSACTION_ID = -1L

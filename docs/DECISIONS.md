@@ -267,3 +267,24 @@
   commit of the current files for the public one (remote `public`) with GitHub's no-reply address. First
   `tools/privacy/check.py` compares it with the real SMS in `samples/raw`, printing only kinds and places. The sample
   masker also hides AutoPay codes, bank prefixes in references and short-link codes, and dates are made up.
+- **D-081: A month is compared with the month before it, day for day while it is still running (2026-12-25).** On
+  the 10th, 1–10 December is set against 1–10 November; a finished month against the whole month before. No
+  comparison when nothing is saved for that month, and none in the year view. Categories that fell to nothing stay
+  listed at ₹0, so the changes add up to the total's. No red or green: "more" isn't always bad.
+- **D-082: Budgets live in the encrypted database: version 2, with the first migration (2026-12-25).** `MIGRATIONS` in
+  `core/database` adds two tables, `budgets` and `budget_alerts`; the five existing ones aren't touched. Tested from the
+  saved version 1 schema on the laptop and, encrypted with SQLCipher, on the phone. Still no destructive fallback.
+- **D-083: A limit is stored with the month it starts in,** and holds until a later one replaces it. Changing a limit
+  never rewrites earlier months, so money carried over uses the limit of its own month. Category id 0
+  (`Budget.OVERALL`) is all spending. Spending counts as on Home: refunds, own transfers and ignored entries are out.
+- **D-084: Each threshold (80%, 100%) alerts once per budget per month.** What was given is written in `budget_alerts`.
+  Only the current month is checked, after each save, so older payments are quiet. A payment past both gives only the
+  100% alert, and several budgets passed in one save share one notification. Setting a limit that is already passed is
+  quiet (it's on the screen); a different limit starts that budget's alerts afresh.
+- **D-085: Carrying over is a switch per budget, off at first.** What's left at the end of a month is added to the next,
+  and adds up month after month. Overspending isn't carried. It starts with the month it is switched on in.
+- **D-086: Alerts name the budget and the percentage, never an amount,** because a notification can be read without
+  passing the app lock. If the phone hides sensitive notifications when locked, only "Budget alert" shows. A tap opens
+  Budgets, behind the app lock as usual; only screens in `AppLinks.SCREENS` can be opened from outside.
+- **D-087: Budgets needs `POST_NOTIFICATIONS` as a `requiredPermissions` entry,** like Bank SMS: the switch shows off, and
+  Home shows no "Budgets" card, until it is allowed. Switched off, nothing is checked and the limits are kept.

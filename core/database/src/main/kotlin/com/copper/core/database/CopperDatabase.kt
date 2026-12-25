@@ -8,7 +8,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 @Database(
-    version = 1,
+    version = 2,
     exportSchema = true,
     entities = [
         AccountEntity::class,
@@ -16,6 +16,8 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
         TransactionEntity::class,
         RuleEntity::class,
         PersonEntity::class,
+        BudgetEntity::class,
+        BudgetAlertEntity::class,
     ],
 )
 abstract class CopperDatabase : RoomDatabase() {
@@ -23,19 +25,21 @@ abstract class CopperDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun transactionDao(): TransactionDao
     abstract fun ruleDao(): RuleDao
+    abstract fun budgetDao(): BudgetDao
 
     companion object {
         const val FILE_NAME = "copper.db"
 
         /**
          * Opens the database, encrypted on disk with SQLCipher (AES-256) using [passphrase].
-         * A future schema change must add a tested migration here; there is deliberately no
+         * Every schema change adds a tested migration to [MIGRATIONS]; there is deliberately no
          * destructive fallback, so an update can never wipe your history.
          */
         fun openEncrypted(context: Context, passphrase: ByteArray, name: String = FILE_NAME): CopperDatabase {
             System.loadLibrary("sqlcipher")
             return Room.databaseBuilder(context.applicationContext, CopperDatabase::class.java, name)
                 .openHelperFactory(SupportOpenHelperFactory(passphrase))
+                .addMigrations(*MIGRATIONS)
                 .addCallback(SeedDefaults)
                 .build()
         }

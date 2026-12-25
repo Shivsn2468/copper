@@ -1,11 +1,13 @@
 package com.copper.core.database
 
 import com.copper.core.model.Account
+import com.copper.core.model.Budget
 import com.copper.core.model.Category
 import com.copper.core.model.Money
 import com.copper.core.model.Rule
 import com.copper.core.model.Transaction
 import java.time.Instant
+import java.time.YearMonth
 
 internal fun AccountEntity.toModel() = Account(id = id, key = key, name = name, kind = kind)
 
@@ -70,4 +72,21 @@ internal fun Rule.toEntity() = RuleEntity(
     maxAmountPaise = maxAmount?.paise,
     accountId = accountId,
     enabled = enabled,
+)
+
+/** December 2026 is kept as 202612: easy to read, and it sorts in the right order. */
+internal fun YearMonth.toStored(): Int = year * 100 + monthValue
+
+internal fun BudgetEntity.toModel() = Budget(
+    categoryId = categoryId,
+    from = YearMonth.of(fromMonth / 100, fromMonth % 100),
+    limit = Money(limitPaise),
+    rollover = rollover,
+)
+
+internal fun Budget.toEntity() = BudgetEntity(
+    categoryId = categoryId,
+    fromMonth = from.toStored(),
+    limitPaise = limit.paise,
+    rollover = rollover,
 )

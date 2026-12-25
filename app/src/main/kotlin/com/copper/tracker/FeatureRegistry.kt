@@ -4,6 +4,7 @@ import com.copper.capture.notifications.PaymentNotificationsFeature
 import com.copper.capture.sms.BankSmsFeature
 import com.copper.core.feature.FeatureCatalog
 import com.copper.core.feature.FeatureEntry
+import com.copper.feature.budgets.BudgetsFeature
 import com.copper.feature.home.HomeFeature
 import com.copper.feature.insights.InsightsFeature
 import com.copper.feature.settings.SettingsFeature
@@ -29,6 +30,7 @@ val featureRegistry: List<FeatureEntry> = listOf(
     PaymentNotificationsFeature,
     SortingFeature,
     InsightsFeature,
+    BudgetsFeature,
 )
 
 /** Lets Settings list the features it can switch off, without depending on them. */

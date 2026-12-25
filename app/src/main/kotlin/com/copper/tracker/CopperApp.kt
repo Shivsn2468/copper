@@ -36,7 +36,8 @@ data class NewEntryRequest(
 
 /**
  * The app shell: a navigation bar and screens, both built from the registered features.
- * [newEntry], when set, opens the add screen once; [onNewEntryOpened] then clears it.
+ * [newEntry], when set, opens the add screen once; [onNewEntryOpened] then clears it. [screen] does the
+ * same for a screen a notification asked for.
  */
 @Composable
 fun CopperApp(
@@ -44,6 +45,8 @@ fun CopperApp(
     modifier: Modifier = Modifier,
     newEntry: NewEntryRequest? = null,
     onNewEntryOpened: () -> Unit = {},
+    screen: String? = null,
+    onScreenOpened: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val navigator = remember(navController) { ShellNavigator(navController) }
@@ -95,6 +98,13 @@ fun CopperApp(
                     ),
                 )
                 onNewEntryOpened()
+            }
+        }
+        LaunchedEffect(screen) {
+            if (screen != null) {
+                // A feature that was removed has no screen to open.
+                if (navController.graph.findNode(screen) != null) navigator.open(screen)
+                onScreenOpened()
             }
         }
     }

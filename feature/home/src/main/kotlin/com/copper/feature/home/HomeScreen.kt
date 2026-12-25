@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.copper.core.designsystem.AmountType
 import com.copper.core.designsystem.CategoryIcon
@@ -60,6 +62,10 @@ import java.time.ZoneId
 @Composable
 internal fun HomeRoute(navigator: AppNavigator, viewModel: HomeViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        viewModel.checkAccess()
+        onPauseOrDispose { }
+    }
     Box(Modifier.fillMaxSize()) {
         state?.let {
             HomeScreen(
@@ -69,6 +75,7 @@ internal fun HomeRoute(navigator: AppNavigator, viewModel: HomeViewModel = hiltV
                 onSeeAll = navigator::openTransactions,
                 onSort = { navigator.open(SharedRoutes.SORT_PAYMENTS) },
                 onSpending = { navigator.open(SharedRoutes.SPENDING) },
+                onBudgets = { navigator.open(SharedRoutes.BUDGETS) },
             )
         }
         FloatingActionButton(
@@ -90,6 +97,7 @@ internal fun HomeScreen(
     onSeeAll: () -> Unit,
     onSort: () -> Unit,
     onSpending: () -> Unit,
+    onBudgets: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -100,7 +108,19 @@ internal fun HomeScreen(
         item(key = "totals") { Totals(state.totals, state.cashInHand) }
 
         if (state.toSort > 0) {
-            item(key = "sort") { SortCard(state.toSort, onSort) }
+            item(key = "sort") {
+                LinkCard(
+                    text = pluralStringResource(R.plurals.home_to_sort, state.toSort, state.toSort),
+                    container = MaterialTheme.colorScheme.secondaryContainer,
+                    onClick = onSort,
+                )
+            }
+        }
+
+        if (state.showBudgetsLink) {
+            item(key = "budgets") {
+                LinkCard(stringResource(R.string.home_budgets), MaterialTheme.colorScheme.surfaceContainerHigh, onBudgets)
+            }
         }
 
         // The link stays when this month is still empty, so earlier months can be opened from the 1st.
@@ -177,15 +197,15 @@ private fun Totals(totals: Totals, cashInHand: Money?) {
     }
 }
 
-/** Shown while payments wait for a category, because the list below is only right once they are sorted. */
+/** A line that opens another screen: payments to sort (the list below is only right once they are), or budgets. */
 @Composable
-private fun SortCard(count: Int, onClick: () -> Unit) {
+private fun LinkCard(text: String, container: Color, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        colors = CardDefaults.cardColors(containerColor = container),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 24.dp, end = 24.dp, top = 24.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 16.dp),
     ) {
         Row(
             modifier = Modifier
@@ -194,7 +214,7 @@ private fun SortCard(count: Int, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = pluralStringResource(R.plurals.home_to_sort, count, count),
+                text = text,
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )
@@ -293,17 +313,18 @@ private val previewState = run {
         cashInHand = Money(1_230_00),
         toSort = 12,
         showSpendingLink = true,
+        showBudgetsLink = true,
     )
 }
 
 @Preview(heightDp = 900)
 @Composable
 private fun HomeLight() = CopperTheme(darkTheme = false) {
-    Surface { HomeScreen(previewState, ZoneId.of("Asia/Kolkata"), {}, {}, {}, {}) }
+    Surface { HomeScreen(previewState, ZoneId.of("Asia/Kolkata"), {}, {}, {}, {}, {}) }
 }
 
 @Preview(heightDp = 900)
 @Composable
 private fun HomeDark() = CopperTheme(darkTheme = true) {
-    Surface { HomeScreen(previewState, ZoneId.of("Asia/Kolkata"), {}, {}, {}, {}) }
+    Surface { HomeScreen(previewState, ZoneId.of("Asia/Kolkata"), {}, {}, {}, {}, {}) }
 }

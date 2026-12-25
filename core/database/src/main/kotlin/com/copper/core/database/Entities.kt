@@ -74,3 +74,20 @@ data class PersonEntity(
     val name: String,
     val note: String?,
 )
+
+/** A monthly limit from [fromMonth] on. Category 0 is all spending together. Months are kept as 202612. */
+@Entity(tableName = "budgets", primaryKeys = ["categoryId", "fromMonth"])
+data class BudgetEntity(
+    val categoryId: Long,
+    val fromMonth: Int,
+    val limitPaise: Long,
+    val rollover: Boolean,
+)
+
+/** A threshold you were already told about, so each one alerts once per budget per month. */
+@Entity(tableName = "budget_alerts", primaryKeys = ["categoryId", "month", "percent"])
+data class BudgetAlertEntity(
+    val categoryId: Long,
+    val month: Int,
+    val percent: Int,
+)

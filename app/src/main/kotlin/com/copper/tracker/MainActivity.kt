@@ -38,10 +38,16 @@ class MainActivity : ComponentActivity() {
     /** Set when the widget's quick-add sheet opened Copper ("More"); cleared once the add screen is open. */
     private var newEntry by mutableStateOf<NewEntryRequest?>(null)
 
+    /** Set when a notification asked for one of [AppLinks.SCREENS]; cleared once that screen is open. */
+    private var screen by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // After a rotation the add screen is already open; only a fresh start reads the request.
-        if (savedInstanceState == null) newEntry = intent.newEntryRequest()
+        if (savedInstanceState == null) {
+            newEntry = intent.newEntryRequest()
+            screen = intent.screenRequest()
+        }
         enableEdgeToEdge()
         setContent {
             CopperTheme {
@@ -55,6 +61,8 @@ class MainActivity : ComponentActivity() {
                         modifier = if (covered) Modifier.clearAndSetSemantics { } else Modifier,
                         newEntry = newEntry,
                         onNewEntryOpened = { newEntry = null },
+                        screen = screen,
+                        onScreenOpened = { screen = null },
                     )
                     when (lockState) {
                         LockState.LOADING -> Surface(Modifier.fillMaxSize()) {}
@@ -66,11 +74,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Copper was already open when "More" was tapped in the quick-add sheet. */
+    /** Copper was already open when "More" was tapped in the quick-add sheet, or a notification was. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.newEntryRequest()?.let { newEntry = it }
+        intent.screenRequest()?.let { screen = it }
     }
+
+    private fun Intent.screenRequest(): String? = getStringExtra(AppLinks.EXTRA_SCREEN)?.takeIf { it in AppLinks.SCREENS }
 
     private fun Intent.newEntryRequest(): NewEntryRequest? {
         if (!getBooleanExtra(AppLinks.EXTRA_NEW_ENTRY, false)) return null

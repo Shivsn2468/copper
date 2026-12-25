@@ -124,6 +124,10 @@ internal fun SpendingScreen(
         ) {
             item(key = "period") { PeriodPicker(state, onMonthView, onYearView, onPrevious, onNext) }
             item(key = "totals") { TotalsRow(state.totals, showReceived = state.chosen == null) }
+            state.comparison?.let { comparison ->
+                val before = if (state.chosen == null) comparison.spent else comparison.spentOn(state.chosen.categoryId)
+                item(key = "comparison") { ComparisonLine(state.totals.spent, before, comparison.days) }
+            }
 
             if (state.totals.spent == Money.ZERO) {
                 item(key = "none") {
@@ -146,6 +150,7 @@ internal fun SpendingScreen(
                         category = spend.categoryId?.let(state.categories::get),
                         largest = largest,
                         total = state.totals.spent,
+                        comparison = state.comparison,
                         onClick = { onCategory(spend.categoryId) },
                     )
                 }
@@ -278,7 +283,14 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun CategoryRow(spend: CategorySpend, category: Category?, largest: Money, total: Money, onClick: () -> Unit) {
+private fun CategoryRow(
+    spend: CategorySpend,
+    category: Category?,
+    largest: Money,
+    total: Money,
+    comparison: Comparison?,
+    onClick: () -> Unit,
+) {
     val percent = percentOf(spend.spent, total)
     BarRow(
         amount = spend.spent,
@@ -286,6 +298,7 @@ private fun CategoryRow(spend: CategorySpend, category: Category?, largest: Mone
         colour = category.barColour(),
         onClick = onClick,
         icon = { CategoryIcon(category) },
+        note = comparison?.let { categoryChange(spend.spent, it.spentOn(spend.categoryId), it.days) },
     ) {
         Text(
             text = categoryName(category),
@@ -294,11 +307,51 @@ private fun CategoryRow(spend: CategorySpend, category: Category?, largest: Mone
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Text(
-            text = if (percent == 0) stringResource(R.string.insights_percent_small) else stringResource(R.string.insights_percent, percent),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (spend.spent > Money.ZERO) {
+            Text(
+                text = if (percent == 0) stringResource(R.string.insights_percent_small) else stringResource(R.string.insights_percent, percent),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** "₹500 more than 1–10 November": the total against the days it is compared with. */
+@Composable
+private fun ComparisonLine(now: Money, before: Money, days: EarlierDays) {
+    val change = now.paise - before.paise
+    Text(
+        text = when {
+            change > 0 -> stringResource(R.string.insights_more_than, Money(change).format(), days.label())
+            change < 0 -> stringResource(R.string.insights_less_than, Money(-change).format(), days.label())
+            else -> stringResource(R.string.insights_same_as, days.label())
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 24.dp),
+    )
+}
+
+@Composable
+private fun categoryChange(now: Money, before: Money, days: EarlierDays): String {
+    val change = now.paise - before.paise
+    return when {
+        before == Money.ZERO -> stringResource(R.string.insights_none_before, days.label())
+        change > 0 -> stringResource(R.string.insights_more, Money(change).format())
+        change < 0 -> stringResource(R.string.insights_less, Money(-change).format())
+        else -> stringResource(R.string.insights_same)
+    }
+}
+
+/** "November" for a whole month, otherwise "1–10 November". */
+@Composable
+private fun EarlierDays.label(): String {
+    val name = MONTH_NAME.format(month)
+    return when {
+        wholeMonth -> name
+        lastDay == 1 -> stringResource(R.string.insights_first_day, name)
+        else -> stringResource(R.string.insights_first_days, lastDay, name)
     }
 }
 
@@ -310,6 +363,7 @@ private fun BarRow(
     colour: Color,
     onClick: () -> Unit,
     icon: (@Composable () -> Unit)? = null,
+    note: String? = null,
     label: @Composable RowScope.() -> Unit,
 ) {
     Row(
@@ -334,6 +388,9 @@ private fun BarRow(
                 drawStopIndicator = {},
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (note != null) {
+                Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
@@ -346,6 +403,7 @@ private val previewState = SpendingState(
     hasNext = false,
     chosen = null,
     totals = Totals(spent = Money(86_400_00), received = Money(1_20_000_00)),
+    comparison = null,
     byCategory = listOf(
         CategorySpend(DefaultCategory.GROCERIES.id, Money(48_000_00)),
         CategorySpend(DefaultCategory.FOOD.id, Money(38_100_00)),
@@ -365,6 +423,22 @@ private fun SpendingPreview(darkTheme: Boolean) = CopperTheme(darkTheme) {
 @Preview(heightDp = 900)
 @Composable
 private fun SpendingLight() = SpendingPreview(darkTheme = false)
+
+private val previewMonth = previewState.copy(
+    period = SpendingPeriod.Month(YearMonth.of(2026, 12)),
+    comparison = Comparison(
+        days = EarlierDays(YearMonth.of(2026, 11), 10),
+        spent = Money(80_000_00),
+        byCategory = mapOf(DefaultCategory.GROCERIES.id to Money(50_000_00), DefaultCategory.FOOD.id to Money(30_000_00)),
+    ),
+    byMonth = emptyList(),
+)
+
+@Preview(heightDp = 700)
+@Composable
+private fun SpendingMonthCompared() = CopperTheme(false) {
+    Surface { SpendingScreen(previewMonth, ZoneId.of("Asia/Kolkata"), {}, {}, {}, {}, {}, {}, {}, {}) }
+}
 
 @Preview(heightDp = 900)
 @Composable

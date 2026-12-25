@@ -1,9 +1,12 @@
 package com.copper.feature.home
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.copper.core.database.LedgerRepository
+import com.copper.core.feature.FeatureCatalog
 import com.copper.core.feature.FeatureIds
+import com.copper.core.feature.hasAccess
 import com.copper.core.model.Account
 import com.copper.core.model.Category
 import com.copper.core.model.CategorySpend
@@ -17,8 +20,10 @@ import com.copper.core.model.spendingByCategory
 import com.copper.core.model.totals
 import com.copper.core.settings.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -44,14 +49,18 @@ internal data class HomeState(
     val toSort: Int = 0,
     /** Whether "Where it went" links to other months and the year; false while that is switched off. */
     val showSpendingLink: Boolean = false,
+    /** Whether budgets can be opened; false while they are switched off or Android hasn't allowed their alerts. */
+    val showBudgetsLink: Boolean = false,
 )
 
-private data class Links(val toSort: Int, val spending: Boolean)
+private data class Links(val toSort: Int, val spending: Boolean, val budgets: Boolean)
 
 @HiltViewModel
 internal class HomeViewModel @Inject constructor(
     repository: LedgerRepository,
     settings: SettingsRepository,
+    private val catalog: FeatureCatalog,
+    @param:ApplicationContext private val appContext: Context,
 ) : ViewModel() {
     val zone: ZoneId = ZoneId.systemDefault()
 
@@ -75,11 +84,21 @@ internal class HomeViewModel @Inject constructor(
                 }
             }
 
+    private val budgetsAllowed = MutableStateFlow(hasBudgetsAccess())
+
+    private fun hasBudgetsAccess() = catalog.features.any { it.id == FeatureIds.BUDGETS && it.hasAccess(appContext) }
+
+    /** Called each time Home shows: Android doesn't tell an app when you allow or refuse something. */
+    fun checkAccess() {
+        budgetsAllowed.value = hasBudgetsAccess()
+    }
+
     private val links: Flow<Links> =
-        combine(repository.observeUnsorted(), settings.switchedOffFeatures) { waiting, off ->
+        combine(repository.observeUnsorted(), settings.switchedOffFeatures, budgetsAllowed) { waiting, off, budgetsAllowed ->
             Links(
                 toSort = if (FeatureIds.SORTING in off) 0 else waiting.size,
                 spending = FeatureIds.INSIGHTS !in off,
+                budgets = budgetsAllowed && FeatureIds.BUDGETS !in off,
             )
         }.distinctUntilChanged()
 
@@ -101,6 +120,7 @@ internal class HomeViewModel @Inject constructor(
             cashInHand = cash,
             toSort = links.toSort,
             showSpendingLink = links.spending,
+            showBudgetsLink = links.budgets,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }

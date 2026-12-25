@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="budgets_title">Budgets</string>
+    <string name="budgets_feature_description">Set a monthly limit for a category or for everything. Copper tells you at 80% and at 100%.</string>
+    <string name="budgets_back">Back</string>
+    <string name="budgets_overall">All spending</string>
+    <string name="budgets_add">Add a budget</string>
+    <string name="budgets_empty_title">No budgets yet</string>
+    <string name="budgets_empty_body">Pick a category, or all spending, and set how much it may cost each month.</string>
+    <!-- Spent, then the limit, e.g. "₹800 of ₹1,000" -->
+    <string name="budgets_spent_of">%1$s of %2$s</string>
+    <string name="budgets_left">%1$s left</string>
+    <string name="budgets_over">%1$s over</string>
+    <!-- An amount and the month before, e.g. "Includes ₹200 left from November" -->
+    <string name="budgets_carried">Includes %1$s left from %2$s</string>
+    <string name="budgets_choose">Budget for</string>
+    <string name="budgets_limit">Limit each month</string>
+    <string name="budgets_limit_error">Enter an amount, such as 5000</string>
+    <string name="budgets_rollover">Carry over what\'s left</string>
+    <string name="budgets_rollover_detail">Unspent money is added to next month\'s limit.</string>
+    <string name="budgets_save">Save</string>
+    <string name="budgets_remove">Remove</string>
+    <string name="budgets_cancel">Cancel</string>
+
+    <!-- Alerts. No amounts: a notification can be read without unlocking Copper. -->
+    <string name="budgets_channel">Budget alerts</string>
+    <string name="budgets_channel_description">When a budget reaches 80% or 100% of its limit</string>
+    <string name="budgets_alert_nearly">%1$s: 80%% of the budget used</string>
+    <string name="budgets_alert_full">%1$s: budget used up</string>
+    <string name="budgets_alert_tap">Tap to see this month\'s budgets.</string>
+    <string name="budgets_alert_several">%1$d budgets need a look</string>
+    <!-- What a locked phone shows when it hides private notifications -->
+    <string name="budgets_alert_public">Budget alert</string>
+</resources>

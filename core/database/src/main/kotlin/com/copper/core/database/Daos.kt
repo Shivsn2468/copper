@@ -2,8 +2,10 @@ package com.copper.core.database
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -96,4 +98,26 @@ interface RuleDao {
 
     @Query("DELETE FROM rules WHERE id = :id")
     suspend fun delete(id: Long): Int
+}
+
+@Dao
+interface BudgetDao {
+    @Query("SELECT * FROM budgets ORDER BY categoryId, fromMonth")
+    fun observeAll(): Flow<List<BudgetEntity>>
+
+    @Query("SELECT * FROM budgets ORDER BY categoryId, fromMonth")
+    suspend fun all(): List<BudgetEntity>
+
+    @Upsert
+    suspend fun put(budget: BudgetEntity)
+
+    @Query("DELETE FROM budgets WHERE categoryId = :categoryId")
+    suspend fun delete(categoryId: Long)
+
+    /** Returns -1 when this alert was already there. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addAlert(alert: BudgetAlertEntity): Long
+
+    @Query("DELETE FROM budget_alerts WHERE categoryId = :categoryId")
+    suspend fun deleteAlerts(categoryId: Long)
 }
