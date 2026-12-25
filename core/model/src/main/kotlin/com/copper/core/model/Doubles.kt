@@ -10,12 +10,15 @@ import kotlin.math.abs
 object Doubles {
     private val SAME_KIND: Duration = Duration.ofMinutes(2)
 
-    /** A bank SMS can trail the app's notification for the same money by several minutes. */
-    private val NOTIFICATION_AND_SMS: Duration = Duration.ofMinutes(10)
+    /** A bank SMS can trail the app's notification or the statement's time for the same money by several minutes. */
+    private val TWO_RECORDS: Duration = Duration.ofMinutes(10)
+
+    /** Made by the bank or its app. Entries of yours are left out: their time may be when you typed them. */
+    private val FROM_THE_BANK = setOf(TransactionSource.SMS, TransactionSource.NOTIFICATION, TransactionSource.STATEMENT_IMPORT)
 
     fun closeInTime(one: Transaction, other: Transaction): Boolean {
-        val sources = setOf(one.source, other.source)
-        val window = if (sources == setOf(TransactionSource.NOTIFICATION, TransactionSource.SMS)) NOTIFICATION_AND_SMS else SAME_KIND
+        val twoRecords = one.source != other.source && one.source in FROM_THE_BANK && other.source in FROM_THE_BANK
+        val window = if (twoRecords) TWO_RECORDS else SAME_KIND
         return abs(Duration.between(one.occurredAt, other.occurredAt).toMillis()) <= window.toMillis()
     }
 }

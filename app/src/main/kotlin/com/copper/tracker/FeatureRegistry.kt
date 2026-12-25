@@ -5,6 +5,7 @@ import com.copper.capture.sms.BankSmsFeature
 import com.copper.core.feature.DailyChecks
 import com.copper.core.feature.FeatureCatalog
 import com.copper.core.feature.FeatureEntry
+import com.copper.feature.backup.BackupFeature
 import com.copper.feature.bills.BillsFeature
 import com.copper.feature.budgets.BudgetsFeature
 import com.copper.feature.home.HomeFeature
@@ -13,6 +14,7 @@ import com.copper.feature.lending.LendingFeature
 import com.copper.feature.search.SearchFeature
 import com.copper.feature.settings.SettingsFeature
 import com.copper.feature.sorting.SortingFeature
+import com.copper.feature.statements.StatementsFeature
 import com.copper.feature.transactions.TransactionsFeature
 import com.copper.feature.widget.CashWidgetFeature
 import dagger.Module
@@ -38,6 +40,8 @@ val featureRegistry: List<FeatureEntry> = listOf(
     BillsFeature,
     LendingFeature,
     SearchFeature,
+    BackupFeature,
+    StatementsFeature,
 )
 
 /** Lets Settings list the features it can switch off, without depending on them. */

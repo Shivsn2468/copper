@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_title">Backup and restore</string>
+    <string name="backup_feature_description">Save everything in one file, locked with a password, and get it back on any phone</string>
+    <string name="backup_back">Back</string>
+    <string name="backup_cancel">Cancel</string>
+
+    <string name="backup_make_title">Make a backup</string>
+    <string name="backup_make_detail">One file with your payments, categories, budgets, bills and people. Keep a copy somewhere other than this phone, such as Google Drive. It can only be opened with its password.</string>
+    <string name="backup_never">No backup yet</string>
+    <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_make">Make a backup</string>
+    <string name="backup_file_name">Copper %1$s.copperbackup</string>
+
+    <string name="backup_password_title">Choose a password</string>
+    <string name="backup_password_warning">If you forget it, nobody can open this backup. Copper doesn\'t keep the password.</string>
+    <string name="backup_password">Password</string>
+    <string name="backup_password_again">Password again</string>
+    <string name="backup_password_short">At least %1$d characters. A few words together are easy to remember.</string>
+    <string name="backup_password_differs">The two don\'t match yet</string>
+    <string name="backup_password_show">Show password</string>
+    <string name="backup_choose_place">Choose where to save</string>
+
+    <string name="backup_restore_title">Restore</string>
+    <string name="backup_restore_detail">Brings back everything from a backup file, in place of what is in Copper now.</string>
+    <string name="backup_restore">Choose a backup file</string>
+    <string name="backup_open_title">Password of this backup</string>
+    <string name="backup_open">Open</string>
+    <string name="backup_confirm_title">Replace everything?</string>
+    <string name="backup_confirm_made">This backup was made on %1$s. It has:</string>
+    <string name="backup_confirm_now">Copper now has:</string>
+    <string name="backup_contents">%1$s, %2$s, %3$s</string>
+    <string name="backup_confirm_detail">What is in Copper now is replaced, not mixed with the backup. A copy of it stays on this phone, so you can undo this. Bank SMS that came after the backup are read again if Bank SMS is on.</string>
+    <string name="backup_confirm">Replace everything</string>
+    <plurals name="backup_payments">
+        <item quantity="one">%1$d payment</item>
+        <item quantity="other">%1$d payments</item>
+    </plurals>
+    <plurals name="backup_bills">
+        <item quantity="one">%1$d bill</item>
+        <item quantity="other">%1$d bills</item>
+    </plurals>
+    <plurals name="backup_people">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d people</item>
+    </plurals>
+
+    <string name="backup_undo_title">Undo the last restore</string>
+    <string name="backup_undo_detail">Goes back to what was in Copper just before the restore of %1$s.</string>
+    <string name="backup_undo">Undo the restore</string>
+    <string name="backup_undo_confirm">Everything goes back to how it was before the restore. Anything you added after it is lost.</string>
+
+    <string name="backup_reminder_title">Monthly reminder</string>
+    <string name="backup_reminder_on">Copper reminds you when the last backup is a month old.</string>
+    <string name="backup_reminder_off">Copper can remind you once a month, if you let it show notifications.</string>
+    <string name="backup_reminder_allow">Allow notifications</string>
+
+    <string name="backup_busy_saving">Locking and saving the backup…</string>
+    <string name="backup_busy_opening">Opening the backup…</string>
+    <string name="backup_busy_restoring">Restoring…</string>
+
+    <string name="backup_done_saved">Backup saved and checked</string>
+    <string name="backup_done_restored">Restored. Everything matches the backup.</string>
+    <string name="backup_done_undone">The restore is undone</string>
+    <string name="backup_failed_save">The backup wasn\'t saved. Try again, or choose another place.</string>
+    <string name="backup_failed_check">The file was written, but Copper couldn\'t read it back to check it. Don\'t rely on it: make another one.</string>
+    <string name="backup_failed_read">Copper couldn\'t read that file. If it is in Google Drive, check your internet connection.</string>
+    <string name="backup_failed_restore">The restore didn\'t work. Nothing in Copper has changed.</string>
+    <string name="backup_failed_no_picker">This phone has no screen for choosing files</string>
+    <string name="backup_problem_not_backup">That isn\'t a Copper backup</string>
+    <string name="backup_problem_damaged">This backup file is damaged or incomplete, so it can\'t be restored. Nothing in Copper has changed. Try another copy.</string>
+    <string name="backup_problem_password">Wrong password</string>
+    <string name="backup_problem_newer">This backup was made by a newer version of Copper. Update Copper first. Nothing has changed.</string>
+
+    <string name="backup_channel">Backup reminders</string>
+    <string name="backup_channel_description">Once a month, when it is time for a new backup</string>
+    <string name="backup_notification_title">Time for a new backup</string>
+    <string name="backup_notification_never">There is no backup of Copper yet. If this phone is lost, everything in it is too.</string>
+    <string name="backup_notification_last">The last one is from %1$s. Tap to make a new one.</string>
+</resources>

@@ -28,6 +28,9 @@ data class AppLockSettings(
     val delay: LockDelay = LockDelay.MINUTE_1,
 )
 
+/** When the last backup was made and when Copper last reminded you, in epoch milliseconds; null for never. */
+data class BackupTimes(val madeAt: Long?, val remindedAt: Long?)
+
 /** Small settings, kept on the phone with DataStore. Never synced or backed up. */
 @Singleton
 class SettingsRepository @Inject constructor(private val store: DataStore<Preferences>) {
@@ -81,7 +84,33 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         }
     }
 
+    /**
+     * Puts back what a backup kept: the features that were off, and how far bank SMS had been read. The
+     * mark may move back here, so messages newer than the backup are read again.
+     */
+    suspend fun restore(featuresOff: Set<String>, smsReadUpTo: Long?) {
+        store.edit { prefs ->
+            prefs[FEATURES_OFF] = featuresOff
+            if (smsReadUpTo == null) prefs.remove(SMS_READ_UP_TO) else prefs[SMS_READ_UP_TO] = smsReadUpTo
+        }
+    }
+
+    val backupTimes: Flow<BackupTimes> = store.data
+        .map { prefs -> BackupTimes(prefs[BACKED_UP_AT], prefs[BACKUP_REMINDED_AT]) }
+        .distinctUntilChanged()
+
+    /** Moves forward only: restoring an old backup doesn't hide a newer one. */
+    suspend fun setBackedUpAt(millis: Long) {
+        store.edit { prefs -> prefs[BACKED_UP_AT] = maxOf(millis, prefs[BACKED_UP_AT] ?: millis) }
+    }
+
+    suspend fun setBackupRemindedAt(millis: Long) {
+        store.edit { it[BACKUP_REMINDED_AT] = millis }
+    }
+
     private companion object {
+        val BACKED_UP_AT = longPreferencesKey("backed_up_at")
+        val BACKUP_REMINDED_AT = longPreferencesKey("backup_reminded_at")
         val SMS_READ_UP_TO = longPreferencesKey("sms_read_up_to")
         val LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
         val LOCK_DELAY = stringPreferencesKey("app_lock_delay")

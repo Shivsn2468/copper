@@ -1,7 +1,7 @@
 # Copper, explained
 
 *A plain-English guide to the app we are building, for someone making an app for the first time.
-Claude Code updates it at the end of every session. Last updated: 25 December 2026 (Phase 9: lend and borrow).*
+Claude Code updates it at the end of every session. Last updated: 25 December 2026 (Phase 10: backup and restore).*
 
 ---
 
@@ -77,6 +77,7 @@ others. The exact versions are listed in one file, `gradle/libs.versions.toml`, 
 | **Android Keystore** | A safe built into the phone's hardware. It holds a key that can't be copied out, even by us. |
 | **DataStore** | A small notebook for settings, such as "app lock: on, lock after 1 minute". Kept on the phone only. |
 | **Biometric** | Google's library for asking "is this really you?": it shows Android's own fingerprint prompt, with your phone PIN as the fallback. Copper never sees your fingerprint; Android only says yes or no. |
+| **Bouncy Castle** | A well-known collection of locks. Copper uses one of them, Argon2id, to turn your backup password into a key. |
 | **ViewModel** | The helper behind a screen that holds its data and survives the phone being turned sideways. The Settings screen has one. |
 | **Hilt** | An automatic assembler. When a part of the app needs the database, Hilt hands it over, so parts don't have to build each other. |
 | **KSP** | A helper that writes repetitive code for Room and Hilt while the app is being built. |
@@ -108,6 +109,8 @@ below it, never the ones beside it. That keeps each feature removable without br
  feature/bills          finds subscriptions, keeps your bills, and reminds you before each one
  feature/lending        who owes whom: loans, split bills and settling up
  feature/search         finds payments, and saves a list as a file
+ feature/backup         saves everything in one locked file, and brings it back
+ feature/statements     adds payments Copper missed, from a Kotak statement
  capture/sms            reads bank SMS and says what each one means
  capture/notifications  reads "money received" from the Jupiter app's notification (Phase 4)
 ```
@@ -224,6 +227,7 @@ Plain Kotlin with no Android in it, so it's quick to test.
 | `DatabasePassphrase.kt` | Makes the database's password on first launch, stores it only in locked form, and refuses to make a new one if the old one is lost (see section 8). |
 | `AppLockPolicy.kt` | The rules for when Copper locks (see section 8). Plain logic, fully tested. |
 | `AppLockController.kt` | Applies those rules while the app runs, and tells the screen whether it is locked. |
+| `BackupCipher.kt` | Locks a backup file with your password and opens it again. Tells a wrong password from a damaged file. |
 | `DeviceCheck.kt` | Shows Android's fingerprint prompt (PIN as fallback) and reports yes or no. Also checks whether your phone has a screen lock at all. |
 
 ### `core/settings` – the settings notebook
@@ -244,6 +248,8 @@ Plain Kotlin with no Android in it, so it's quick to test.
 | `BudgetRepository.kt` | The front desk for budgets: reads and changes limits, and remembers which alerts you already got. It never touches payments. |
 | `BillRepository.kt` | The front desk for bills: adds, changes and removes them, and notes which are paid. It never touches payments. |
 | `LendingRepository.kt` | The front desk for loans: people, what is marked with them, and taking a mark off again. |
+| `DatabaseDump.kt` | Takes everything out of the cabinet for a backup, and puts it back: all of it or nothing. Brings a backup from an older Copper up to date first. |
+| `BackupRepository.kt` | The front desk for those two jobs. |
 | `Seeding.kt` | Puts the default accounts and categories in on first open, and adds any missing ones later. |
 | `Mapping.kt` | Translates between how data is stored and how the rest of the app uses it. |
 | `LedgerRepository.kt` | The one front desk every feature uses to read or change your transactions. After every save or delete it rings a bell for anyone listening (see the next line). |
@@ -382,6 +388,38 @@ the encrypted database.
 | `res/drawable/ic_lending_reminder.xml` | The small icon in the status bar. |
 | `res/values/strings.xml` | The screens' and the reminder's words. |
 
+### `feature/backup` – backup and restore
+
+| File | What it does |
+| --- | --- |
+| `BackupScreen.kt` | The "Backup and restore" screen and its password boxes. |
+| `BackupViewModel.kt` | The helper behind it: writes the file where you chose, reads it back to check it, and opens one you pick. |
+| `BackupKeeper.kt` | Makes a backup, restores one, and keeps the copy that lets you undo a restore. |
+| `BackupContents.kt` | What is inside a backup: everything in the database, which features are off, and how far bank SMS were read. |
+| `BackupReminder.kt` | Decides when a month has passed and shows the reminder. |
+| `BackupFeature.kt` | Plugs it into the app, with its switch in Settings. |
+| `AndroidManifest.xml`, `res/` | The notification permission, the small icon and the words. |
+
+### `feature/statements` – adding from a bank statement
+
+| File | What it does |
+| --- | --- |
+| `KotakStatement.kt` | Reads Kotak's statement file and checks that its balances add up. |
+| `Comparison.kt` | Compares the statement with Copper: already there, new, or not sure. |
+| `StatementKeeper.kt` | Adds the payments you ticked, after comparing once more. |
+| `StatementsViewModel.kt`, `StatementsScreen.kt` | The screen with the list and its tick boxes, and the helper behind it. |
+| `StatementsFeature.kt`, `res/` | Plugs it into the app, with its switch in Settings, and the words. |
+
+`samples/kotak-statement.csv` is a made-up statement with the real layout; the tests read it. `tools/statements/mask.py` made it from
+your real one without showing it, and `shape.py` shows only a file's layout.
+
+### `app/src/trial` – Copper Test
+
+A second app called **Copper Test** that sits next to the real one, with its own key and its own empty database. It proves that a
+restore works on a freshly installed app without touching your Copper. It was removed from your phone after your check, and can be
+built again whenever a restore needs testing. `TrialActivity.kt` exists only there: it adds made-up data
+and compares two databases without showing what is in them.
+
 ### `capture/sms` – the bank SMS readers
 
 | File | What it does |
@@ -436,8 +474,8 @@ its own sums. If any check fails, the build stops.
 
 | Kind | Where it runs | What ours check |
 | --- | --- | --- |
-| Unit tests (332) | On the laptop, and on GitHub after every upload | Money formatting and reading typed amounts; category colours are readable; month boundaries at midnight; grouping by day in Indian time; totals and "Where it went" ignore transfers and ignored entries; locking the key and spotting tampering; the database saves and reads every field; every app-lock rule; settings are saved and read back; the add/edit form keeps what it should when you edit. *New in Phase 2:* the widget's "Cash today" counts only today's cash spending; its buttons pick your most-used categories and fill gaps sensibly; the ledger rings its bell after each save and delete (and a broken listener can't spoil a save); feature switches are saved; the quick-add sheet saves cash entries timed now with the right category, refuses ₹0 and amounts over ₹10 crore, and hands what you typed to the full add screen. *New in task 3:* cash in hand adds money in and takes money out, counts ATM withdrawals and skips ignored entries and other accounts; a cash count always makes the balance exactly what you counted (₹0 included); ATM withdrawals are saved as transfers with no category. *New in Phase 3:* every one of the 57 masked bank SMS in `samples/` reads exactly as expected (amount, direction, method, who with, reference); every sample has an expected answer, so a new sample without one fails; OTPs are skipped even when they mention money; unknown money messages are "unrecognised"; only `KOTAKB` and `FEDBNK` senders are read. A payment SMS becomes one entry timed when it arrived; the same SMS seen twice, or a payment already saved (same UPI number, or same amount within 2 minutes), adds nothing; two payments with different UPI numbers both count; an ATM withdrawal adds bank-out and cash-in transfers, skipping the cash side if you added it from the widget that day; a reversal is money in; the "Unrecognised" list shows only bank SMS no reader understood, newest first, and looks back 60 days. *New in Phase 4:* only the Jupiter app gets through (not look-alikes, not the Kotak app, not payment apps); the masked Jupiter sample reads as expected and other wordings are ignored; the same notification twice, or a bank SMS for the same money, adds nothing; Kotak out and Jupiter in within 5 minutes become a transfer in either order, but not for a shop, a sorted payee or an ATM withdrawal; a match you undo stays undone; anything that looks like an OTP is dropped wherever it appears in a notification; a notification with no words is ignored; the longer expanded text is used when there is one. *New with sorting:* payments group by payee whatever the spelling; your choice beats the known shops; a spending choice never touches money received; putting a wrong choice right moves only that payee's payments; ordinary names aren't mistaken for shops; one UPI number out of one account and into another is a transfer. *New with budgets:* 80% and 100% are reached exactly there, not a paisa before; each alerts once a month, even if payments are saved at the same moment; older payments never alert and a big import gives one notification; leftovers carry over only when switched on; an alert never shows an amount; updating the old database keeps every row. *New with search:* three months are whole months, also across a new year; one name in different spellings is added together; every word you type must match; an amount is found with or without paise; the days you choose are both included; the columns in a saved file add up to the totals on the screen; commas and quotes in a name don't break the file, a name can't act as a formula, and UPI numbers stay out. *New with bills:* a weekly shop is never suggested, a real monthly payment is; the 31st falls on the last day of a short month and comes back; every day belongs to one due date only; one payment pays one bill, the closest in amount; "not this payment" is remembered; deleting a payment opens its bill again; a reminder comes once, also after a missed check; it never shows an amount; there is one daily job, at nine, and none without bills. *New with lending:* a loan is neither spending nor income, and of a split bill only your share counts; shares always add up to the payment, to the paisa; taking a mark off puts the payment back as it was; a likely repayment is asked about, never decided; a reminder comes once and names nobody. |
-| On-device tests (4) | On your phone over USB | The phone's hardware key works; the database file on the phone is really encrypted and the wrong key is refused; encrypted databases of every older version update without losing a payment. |
+| Unit tests (384) | On the laptop, and on GitHub after every upload | Money formatting and reading typed amounts; category colours are readable; month boundaries at midnight; grouping by day in Indian time; totals and "Where it went" ignore transfers and ignored entries; locking the key and spotting tampering; the database saves and reads every field; every app-lock rule; settings are saved and read back; the add/edit form keeps what it should when you edit. *New in Phase 2:* the widget's "Cash today" counts only today's cash spending; its buttons pick your most-used categories and fill gaps sensibly; the ledger rings its bell after each save and delete (and a broken listener can't spoil a save); feature switches are saved; the quick-add sheet saves cash entries timed now with the right category, refuses ₹0 and amounts over ₹10 crore, and hands what you typed to the full add screen. *New in task 3:* cash in hand adds money in and takes money out, counts ATM withdrawals and skips ignored entries and other accounts; a cash count always makes the balance exactly what you counted (₹0 included); ATM withdrawals are saved as transfers with no category. *New in Phase 3:* every one of the 57 masked bank SMS in `samples/` reads exactly as expected (amount, direction, method, who with, reference); every sample has an expected answer, so a new sample without one fails; OTPs are skipped even when they mention money; unknown money messages are "unrecognised"; only `KOTAKB` and `FEDBNK` senders are read. A payment SMS becomes one entry timed when it arrived; the same SMS seen twice, or a payment already saved (same UPI number, or same amount within 2 minutes), adds nothing; two payments with different UPI numbers both count; an ATM withdrawal adds bank-out and cash-in transfers, skipping the cash side if you added it from the widget that day; a reversal is money in; the "Unrecognised" list shows only bank SMS no reader understood, newest first, and looks back 60 days. *New in Phase 4:* only the Jupiter app gets through (not look-alikes, not the Kotak app, not payment apps); the masked Jupiter sample reads as expected and other wordings are ignored; the same notification twice, or a bank SMS for the same money, adds nothing; Kotak out and Jupiter in within 5 minutes become a transfer in either order, but not for a shop, a sorted payee or an ATM withdrawal; a match you undo stays undone; anything that looks like an OTP is dropped wherever it appears in a notification; a notification with no words is ignored; the longer expanded text is used when there is one. *New with sorting:* payments group by payee whatever the spelling; your choice beats the known shops; a spending choice never touches money received; putting a wrong choice right moves only that payee's payments; ordinary names aren't mistaken for shops; one UPI number out of one account and into another is a transfer. *New with budgets:* 80% and 100% are reached exactly there, not a paisa before; each alerts once a month, even if payments are saved at the same moment; older payments never alert and a big import gives one notification; leftovers carry over only when switched on; an alert never shows an amount; updating the old database keeps every row. *New with search:* three months are whole months, also across a new year; one name in different spellings is added together; every word you type must match; an amount is found with or without paise; the days you choose are both included; the columns in a saved file add up to the totals on the screen; commas and quotes in a name don't break the file, a name can't act as a formula, and UPI numbers stay out. *New with bills:* a weekly shop is never suggested, a real monthly payment is; the 31st falls on the last day of a short month and comes back; every day belongs to one due date only; one payment pays one bill, the closest in amount; "not this payment" is remembered; deleting a payment opens its bill again; a reminder comes once, also after a missed check; it never shows an amount; there is one daily job, at nine, and none without bills. *New with lending:* a loan is neither spending nor income, and of a split bill only your share counts; shares always add up to the payment, to the paisa; taking a mark off puts the payment back as it was; a likely repayment is asked about, never decided; a reminder comes once and names nobody. *New with backups:* a backup restored into an empty Copper gives identical data in all 15 tables; backups from every older version are brought up to date; a wrong password, a file cut short or changed anywhere, or a restore that fails halfway changes nothing; a restore can be undone; the password lock gives the exact result its published standard prints; the reminder comes once a month. *New with statements:* every row of a made-up statement is read; a statement with a row missing, changed or cut off is refused; a payment that is already there is never added twice, and two equal payments are never taken for one. |
+| On-device tests (8) | On your phone over USB | The phone's hardware key works; the database file on the phone is really encrypted and the wrong key is refused; encrypted databases of every older version update without losing a payment; a backup goes from one encrypted database into another unchanged; the password lock takes about a second and a half on your phone. |
 | You, on the phone | Your hands | The final check for every phase: does it look and behave right? |
 
 ---
@@ -885,6 +923,36 @@ go, but loans already marked stay out of your spending.
 Before the update, Claude Code made a copy inside Copper's own private storage. Copper showed the same number of payments and the same
 totals afterwards.
 
+### Backup and restore (built; you've confirmed it)
+
+Until now your entries existed only on your phone. Settings → "Backup and restore" saves everything in one file.
+
+- **Make a backup:** choose a password (at least 10 characters), then where to save it, such as Google Drive or Downloads. Copper
+  writes the file and reads it back to be sure it's good. With Google Drive, Drive's own app does the uploading; Copper still
+  has no internet access.
+- **The password is the only key.** Copper doesn't keep it, and nobody can open the file without it. A lock called **Argon2id**, slow
+  on purpose, makes guessing hopeless for a good password.
+- **Restore:** pick the file and type its password. Copper shows how much is in the backup and how much is in Copper now, then asks before
+  replacing everything. A wrong password, a damaged file or a phone that dies halfway leaves your payments as they were.
+- **Undo:** the data from before a restore stays on the phone, locked with the phone's own key, until you undo or restore again.
+- **After a restore,** Copper reads the bank SMS that came after the backup. Cash and other entries typed after it are not in the file.
+- **Reminder:** when the last backup is a month old, a notification says so, from the same daily job as your bills.
+- **On a new phone:** install Copper, restore the file, then allow SMS and notifications again and put the widget back, because Android
+  gives permissions per phone. Set the app lock again too.
+
+### Adding from a bank statement (built; you've confirmed it)
+
+An SMS can get lost. Settings → "Add from a bank statement" compares Kotak's own list with what Copper has.
+
+- Download the statement from Kotak as a **CSV** file (a plain list) and choose it in Copper.
+- **Already in Copper:** only counted. The UPI number shows that it's the same payment.
+- **New:** ticked, so one tap adds them all.
+- **Not sure:** unticked. Either Copper has the same amount around that day, or it doesn't know that kind of payment.
+- **Safety check:** each line of a statement shows the balance after it. If one doesn't follow from the line before, Copper refuses the
+  whole file, so a payment can't be missed or misread quietly.
+- Your name, address and account number at the top are skipped. Delete the file when you no longer need it.
+- Kotak cuts long names off after 14 letters, so Copper may ask you to sort someone again.
+
 ### Adding the rest of the year (built; you've used it)
 
 Copper first read only the current month's bank SMS. To add earlier months: Settings → under Bank SMS → "Add older
@@ -1008,6 +1076,17 @@ The full list with reasons is in `docs/DECISIONS.md`.
 | D-106 | The reminder shows no name and no amount. | You chose this: that friend may be looking at your phone. |
 | D-107 | The database got four new tables for lending. | Your payments' own table wasn't changed. |
 | D-108 | Switching lending off keeps loans out of your spending. | Otherwise your totals would suddenly jump. |
+| D-109 | A backup holds everything except the app lock, Android's permissions and SMS texts. | Those belong to the phone, or were never kept. |
+| D-110 | The password lock is Argon2id, from a free library called Bouncy Castle. | Well known, works offline and adds no permission. |
+| D-111 | A restore replaces everything and can be undone. | You chose this: mixing two sets of data could count payments twice. |
+| D-112 | A backup from an older Copper is updated first; one from a newer Copper is refused. | Old backups must keep working for years. |
+| D-113 | One reminder a month, only when the last backup is a month old. | Enough to be safe without nagging. |
+| D-114 | A separate Copper Test app proves that a restore works. | You agreed: your real data isn't touched. |
+| D-115 | Statement import starts with Kotak; Jupiter can follow. | Jupiter's app won't open while developer mode is on, and its payments already reach Copper. |
+| D-116 | The UPI number is taken from the description, not the last column. | Only that one matches your SMS. |
+| D-117 | If a statement's balances don't add up, all of it is refused. | Better nothing than a wrong list. |
+| D-118 | You see three groups before anything is added, and doubtful ones start unticked. | Nothing gets counted twice by accident. |
+| D-119 | Copper doesn't guess the rest of a cut-off name. | Two people can share the first 14 letters. |
 
 ---
 
@@ -1054,7 +1133,8 @@ are still useful as a check that the build works.
 | 7 – Budgets and alerts | **Done, tagged `phase-7`.** You confirmed the 80% alert on your phone |
 | 8 – Subscriptions and bills | **Done, tagged `phase-8`.** A reminder came by itself on your phone. Still to see: a real payment ticking a bill |
 | 9 – Lend and borrow | **Done, tagged `phase-9`.** You confirmed it on your phone. Still to see: a reminder arriving by itself |
-| 10 – 11 | Not started |
+| 10 – Backup, restore and statement import | **Done:** you restored your own backup in a test app and it matched, and you checked the Kotak statement import. Jupiter statements are left for later |
+| 11 – Polish and audits | Not started |
 
 For the exact checklist, see `docs/PROGRESS.md`.
 
@@ -1066,6 +1146,8 @@ For the exact checklist, see `docs/PROGRESS.md`.
 | --- | --- |
 | **adb** | Android Debug Bridge: the laptop's tool for talking to the phone over the USB cable. |
 | **APK** | The single file that installs an app on Android. |
+| **Argon2id** | A way of turning a password into a key that is slow on purpose, so guessing takes forever. |
+| **Backup** | A copy of everything in Copper in one locked file, kept somewhere else in case the phone is lost. |
 | **Biometric** | Using a part of your body, such as a fingerprint, to prove it's you. |
 | **Build** | Turning the code into an APK. "The build passes" means it worked and all tests passed. |
 | **Commit** | A saved snapshot of the project in Git. |

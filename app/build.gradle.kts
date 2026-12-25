@@ -27,6 +27,15 @@ android {
     buildFeatures {
         compose = true
     }
+    buildTypes {
+        // "Copper Test": a second app next to the real one, with its own key and its own empty database, to
+        // try a restore on a freshly installed app. It also holds a made-up data filler (src/trial).
+        create("trial") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".trial"
+            matchingFallbacks += "debug"
+        }
+    }
     // The daily job's tests start a real WorkManager on the laptop.
     testOptions.unitTests.isIncludeAndroidResources = true
 }
@@ -49,6 +58,8 @@ dependencies {
     implementation(project(":feature:bills"))
     implementation(project(":feature:lending"))
     implementation(project(":feature:search"))
+    implementation(project(":feature:backup"))
+    implementation(project(":feature:statements"))
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)

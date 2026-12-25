@@ -373,3 +373,36 @@
 - **D-108: Lend and borrow is its own feature (`feature/lending`, id `lending`).** Switched off, its screens, questions and reminders go, but
   marked payments stay out of spending; otherwise totals would jump. Someone with history is hidden, not deleted, for the same reason.
   The CSV file says "Lent or borrowed" and never names the person, because the file isn't encrypted.
+- **D-109: A backup is one file holding every table and two settings: which features are off, and how far bank SMS were read (owner agreed the
+  plan, 2026-12-25).** Left out: the app lock (it depends on the phone), Android's permissions, and SMS texts, which Copper never keeps.
+  `feature/backup` (id `backup`) needs no permission: you pick the file on Android's own screen. Every new file is opened once in memory
+  and, after saving, read back from where you put it; only then does Copper say it is saved.
+- **D-110: Argon2id comes from Bouncy Castle 1.87 (`bcprov-jdk18on`), changing the password into an AES-256-GCM key.** It is plain Java: no
+  permission, no native code, and the same code runs in the laptop's tests, one of which is the example printed in RFC 9106. Cost: 64 MiB,
+  3 passes, 4 lanes, the RFC's option for devices with less memory. The cost is written in each file, so it can go up later without
+  making old files unreadable. A checksum tells a damaged file from a wrong password. Passwords need 10 characters and are never kept.
+- **D-111: A restore replaces everything, in one database transaction, and can be undone (owner's choice, 2026-12-25).** Before committing, all
+  tables are read back and compared with the backup; any difference cancels it. The data from before is kept in private storage,
+  encrypted with the phone's own key, until you undo or restore again. Without room for that copy there is no restore. The SMS mark may
+  move back, so bank SMS that came after the backup are read again. The backup feature itself always stays on.
+- **D-112: A backup carries the SQL of its own tables.** One from an older version is rebuilt in a database that exists only in memory and
+  updated there with the app's own migrations, so nothing unencrypted is written to disk. One from a newer version is refused.
+  So every future migration must also work there: SQL on the given database only.
+- **D-113: The backup reminder comes when the last backup is a month old, and then once a month,** from the daily job (D-100). Never backed up
+  counts as due. No reminder for an empty Copper. Allowing notifications is asked for on the backup screen and isn't required.
+- **D-114: "Copper Test" (build type `trial`, `com.copper.tracker.trial`) proves a restore onto a freshly installed app (owner agreed,
+  2026-12-25).** It is a second app with its own key and an empty database, so the real one isn't touched. Only it contains `TrialActivity`,
+  which adds made-up data and writes a fingerprint per table, to compare two databases without showing what is in them.
+- **D-115: Statement import starts with Kotak's CSV; Jupiter can follow (2026-12-25).** Jupiter's app doesn't open while Android's
+  developer options are on, and its payments already come by SMS and notification. `feature/statements` (id `statements`) has a
+  switch and a link in Settings. The file is chosen on Android's own screen, read in memory and never kept.
+- **D-116: The UPI number is the one inside the description** (`UPI/name/bank/number/note`). The last column holds another 12-digit
+  number that never matches the SMS. The real file showed: oldest first, with times, names cut off after 14 letters.
+- **D-117: Every balance must follow from the one before, and the closing line must match, or the whole file is refused.** So a
+  misread, changed or cut-off file adds nothing. The first row has no balance before it to check against.
+- **D-118: Three groups before anything is saved.** Already there: same UPI number and direction (even if you changed the amount or
+  account), else the same amount within 2 minutes (10 when both records come from the bank), else the same amount and name within a
+  day. Not sure, unticked: the same amount within a day, or a wording Copper doesn't know. New, ticked: the rest. One entry stands
+  for one row. Adding compares once more, so a second tap or an SMS arriving meanwhile adds nothing twice.
+- **D-119: Names stay as the statement prints them.** Copper doesn't guess the full name, because two people can share the first 14
+  letters; so a payee you taught Copper may ask for a category again. Numbers of 9 digits or more keep only their last four.

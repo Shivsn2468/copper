@@ -107,10 +107,11 @@
 
 ## Phase 10 — Backup, restore and statement import
 
-- [ ] Encrypted export to a location you pick, such as Downloads or Google Drive, through Android’s file picker
-- [ ] Restore from a backup file with its password
-- [ ] Monthly reminder to make a backup
-- [ ] Import CSV statements from Kotak and Jupiter, with duplicate checks against existing entries
+- [x] Encrypted export to a location you pick, such as Downloads or Google Drive, through Android’s file picker
+- [x] Restore from a backup file with its password — you restored your own backup in a freshly installed Copper Test and confirmed it matches
+- [~] (built and tested on the laptop, not seen on the phone yet) Monthly reminder to make a backup
+- [x] Import CSV statements from Kotak, with duplicate checks against existing entries
+- Left for later: the same for Jupiter (optional: its payments already come by SMS and notification)
 
 **Done when:** a restore onto a freshly installed app gives identical data.
 

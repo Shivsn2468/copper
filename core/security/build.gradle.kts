@@ -27,11 +27,13 @@ android {
 
 dependencies {
     api(project(":core:settings"))
+    implementation(project(":core:model"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.biometric.compose)
+    implementation(libs.bouncycastle)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

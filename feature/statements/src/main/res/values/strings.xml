@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statements_title">Bank statement</string>
+    <string name="statements_link">Add from a bank statement</string>
+    <string name="statements_feature_description">Finds payments Copper missed in a statement you download from Kotak. You see them before anything is added.</string>
+    <string name="statements_back">Back</string>
+
+    <string name="statements_intro">Copper compares a Kotak statement with what it already has, and shows you what is missing.</string>
+    <string name="statements_how">In Kotak\'s app or website, download your account statement as a CSV file. Then choose it here.</string>
+    <string name="statements_choose">Choose a statement</string>
+    <string name="statements_choose_another">Choose another statement</string>
+    <string name="statements_private">Your name, address and account number at the top of the file are skipped. The file stays where you saved it, so delete it when you no longer need it.</string>
+
+    <string name="statements_reading">Reading the statement…</string>
+    <string name="statements_adding">Adding the payments…</string>
+
+    <string name="statements_period">%1$s to %2$s</string>
+    <plurals name="statements_saved">
+        <item quantity="one">%1$d payment is already in Copper.</item>
+        <item quantity="other">%1$d payments are already in Copper.</item>
+    </plurals>
+    <string name="statements_nothing_new">Nothing is missing. Copper has every payment on this statement.</string>
+    <string name="statements_new">New (%1$d)</string>
+    <string name="statements_new_detail">Not in Copper yet. Untick any you don\'t want, such as one you deleted before.</string>
+    <string name="statements_doubtful">Not sure (%1$d)</string>
+    <string name="statements_doubtful_detail">Tick only the ones that are missing in Copper.</string>
+    <string name="statements_maybe">May already be there: %1$s</string>
+    <string name="statements_maybe_named">May already be there: %1$s, %2$s</string>
+    <string name="statements_unknown_wording">Copper doesn\'t know this kind of payment yet.</string>
+    <plurals name="statements_add">
+        <item quantity="one">Add %1$d payment</item>
+        <item quantity="other">Add %1$d payments</item>
+    </plurals>
+
+    <plurals name="statements_added">
+        <item quantity="one">Added %1$d payment</item>
+        <item quantity="other">Added %1$d payments</item>
+    </plurals>
+    <string name="statements_added_detail">Payments Copper couldn\'t sort are waiting on Home for a category.</string>
+
+    <string name="statements_problem_not_csv">This is a PDF or an Excel file. Download the statement as a CSV file instead.</string>
+    <string name="statements_problem_not_kotak">This doesn\'t look like a Kotak statement. Nothing was added.</string>
+    <string name="statements_problem_incomplete">Part of this statement is missing or was changed: its balances don\'t add up. Download it again, and don\'t open it in Excel first. Nothing was added.</string>
+    <string name="statements_problem_empty">This statement has no payments.</string>
+    <string name="statements_problem_read">Copper couldn\'t read this file. Nothing was added.</string>
+    <string name="statements_problem_add">Something went wrong while adding. Choose the statement again to see what is still missing.</string>
+    <string name="statements_problem_no_picker">This phone has no app for choosing files.</string>
+</resources>

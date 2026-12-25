@@ -124,6 +124,8 @@ object FeatureIds {
     const val SEARCH = "search"
     const val BILLS = "bills"
     const val LENDING = "lending"
+    const val BACKUP = "backup"
+    const val STATEMENTS = "statements"
 }
 
 /** Every registered feature, for screens that list them (Settings). The app shell provides it. */
@@ -145,7 +147,7 @@ object AppLinks {
     const val EXTRA_SCREEN = "com.copper.extra.SCREEN"
 
     /** The only screens that can be opened from outside with [EXTRA_SCREEN]; any other name is ignored. */
-    val SCREENS = setOf(SharedRoutes.BUDGETS, SharedRoutes.BILLS, SharedRoutes.LENDING)
+    val SCREENS = setOf(SharedRoutes.BUDGETS, SharedRoutes.BILLS, SharedRoutes.LENDING, SharedRoutes.BACKUP)
 
     /**
      * Opens Copper's add screen with this account and category already picked, plus whatever
@@ -222,6 +224,9 @@ object SharedRoutes {
     /** With [personId], that person is already picked. */
     fun lendingMark(transactionId: Long, personId: Long = NONE) =
         "lending/mark?$LENDING_PAYMENT_ARG=$transactionId&$LENDING_PERSON_ARG=$personId"
+
+    /** Making a backup file and restoring one. The monthly reminder opens it. */
+    const val BACKUP = "backup"
 
     /** Finding payments by words and filters. Transactions links to it. */
     const val SEARCH = "search"

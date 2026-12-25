@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- The monthly reminder (Phase 10). Backups work without it. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+</manifest>

@@ -150,4 +150,16 @@ class SmsEntriesTest {
         assertTrue(SmsEntries.alreadySaved(bySms, notified, zone))
         assertEquals(false, SmsEntries.alreadySaved(bySms.copy(occurredAt = noon.plusSeconds(11 * 60)), notified, zone))
     }
+
+    @Test
+    fun `an SMS for a payment already added from a statement adds nothing`() {
+        fun fromStatement(ref: String?, at: Instant) = Transaction(
+            amount = Money(427_00), direction = Direction.DEBIT, accountId = DefaultAccount.KOTAK.id, categoryId = null,
+            occurredAt = at, source = TransactionSource.STATEMENT_IMPORT, upiReference = ref,
+        )
+        val message = sms(kotakUpi("427.00", "900000000003"))
+        assertEquals(0, entries(message, existing = listOf(fromStatement("900000000003", noon.minusSeconds(3600)))).size)
+        assertEquals(0, entries(message, existing = listOf(fromStatement(null, noon.minusSeconds(540)))).size)
+        assertEquals(1, entries(message, existing = listOf(fromStatement(null, noon.minusSeconds(660)))).size)
+    }
 }

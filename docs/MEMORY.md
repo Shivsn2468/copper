@@ -1,8 +1,8 @@
-# Memory — last updated 2026-12-25 (Phase 9 done, merged into main)
+# Memory — last updated 2026-12-25 (Phase 10 done, merged into main)
 ## Current phase and task
-Phase 9 (lend and borrow, D-103–D-108) is done: the owner confirmed it on the phone. Tagged `phase-9`.
-Phases 0–4 and 6–9 are done and merged into `main` on the laptop. Phase 4 was made smaller with the owner's OK
-(D-093–D-095) and is done: confirmed by the owner on the phone, tagged `phase-4`.
+Phase 10 is done: the owner confirmed backup and restore (D-109–D-114) and Kotak statement import (D-115–D-119) on the phone.
+Tagged `phase-10`. Next is Phase 11 (polish and audits).
+Phases 0–4 and 6–10 are done and merged into `main` on the laptop (Phase 4 made smaller with the owner's OK, D-093–D-095).
 Part of Phase 5 is built and confirmed: sorting (D-073–D-077), "Add older payments" (D-078), "Spending by category" (D-079, D-081).
 ## Working now
 - Tools: Git 2.56, GitHub CLI 2.108, Android Studio 2026.2.3 (JDK 25 in `C:\Program Files\Android\Android Studio\jbr`).
@@ -13,7 +13,13 @@ Part of Phase 5 is built and confirmed: sorting (D-073–D-077), "Add older paym
   compileSdk 37.2, min/target 35.
 - Modules: `app`, `core/model`, `core/designsystem`, `core/feature`, `core/settings`, `core/security`,
   `core/database`, `feature/home`, `feature/transactions`, `feature/settings`, `feature/widget`, `capture/sms`,
-  `capture/notifications`, `feature/sorting`, `feature/insights`, `feature/budgets`, `feature/bills`, `feature/lending`, `feature/search`.
+  `capture/notifications`, `feature/sorting`, `feature/insights`, `feature/budgets`, `feature/bills`, `feature/lending`, `feature/search`, `feature/backup`, `feature/statements`.
+- `feature/statements` (id `statements`, route `statements`): `KotakStatement.read` (pure; refuses a file whose balances don't add up), `StatementMatch.compare` (pure: saved, new, doubtful), `StatementKeeper` (`compare`, `add`), ViewModel, screen. Sample `samples/kotak-statement.csv`, made by `tools/statements/mask.py`.
+- `feature/backup` (id `backup`, route `SharedRoutes.BACKUP`): `BackupKeeper` (`make`, `check`, `open`, `restore`, `undo`; undo copy `no_backup/before_restore.bin`),
+  `BackupContents` (gzip: date, features off, SMS mark, dump), `BackupReminder` (`isBackupDue`), ViewModel, screen. `core/security` `BackupCipher` (Argon2id from
+  Bouncy Castle, AES-GCM, checksum), `core/database` `DatabaseDump` (all tables as rows + their SQL; `replaceWith` inside a transaction, `upgraded` runs
+  `MIGRATIONS` in memory), `BackupRepository`. A new table is backed up by itself, but add it to `BackupRepositoryTest`; a new Kotlin column type needs REAL/BLOB support.
+- "Copper Test" = build type `trial` (`gradlew assembleTrial`, `com.copper.tracker.trial`), `TrialActivity` (`--es do fill` / `summary`). Install with `adb install --user 0`.
 - `feature/bills` (id `bills`, route `SharedRoutes.BILLS`, editor `bills/edit?id=`, needs POST_NOTIFICATIONS): pure `RepeatFinder.find`,
   `BillMatching` (`matches`, `questions`, `choices`), `remindersDue`, `BillForm`, `firstMonth`; `BillKeeper` (mutex; `ledgerChanged`,
   `checkReminders`, `save`, `confirm`, `markPaid`…), `BillNotifications` (`ReminderSender`), `BillsViewModel` shared by both screens.
@@ -53,7 +59,6 @@ Part of Phase 5 is built and confirmed: sorting (D-073–D-077), "Add older paym
   `UnrecognisedScreen` (route `bank_sms/unrecognised`, linked from Settings via `settingsLinks`).
   `OlderPayments` (pure: `period(today)` = 1 Jan to end of last month, `newEntries`, no cash side for ATM) and
   `OlderPaymentsScreen` (route `bank_sms/older`), `SmsCapture.countOlder` / `addOlder` (D-078).
-  Checked against the real inbox: only an older Jupiter wording is unrecognised.
 - `capture/notifications` (Android library; core/model, database, feature, settings; Hilt): only `JUPITER_PACKAGE` =
   `money.jupiter` (D-093). `PaymentNotifications.accept(pkg, title, text, bigText, paidAt)` → `PaymentNotification` or
   null (pure: other apps, no words, OTP-like → null), `JupiterReader.moneyReceived` (one sampled wording, else null),
@@ -85,7 +90,7 @@ Part of Phase 5 is built and confirmed: sorting (D-073–D-077), "Add older paym
   (D-033); `observeTransactionsBetween(start, end)`, `observeAccountTransactions(accountId)`, `transactionsBetween` (one-shot), `addAll` (one notify); calls each `LedgerListener` after a save or real delete (D-041).
 - `app`: `MainActivity` (lock overlay; reads `AppLinks` extras in onCreate/onNewIntent → `NewEntryRequest`),
   `CopperApp` with `ShellNavigator`; tabs = features with a `startRoute`; bar hidden off tab roots.
-  `featureRegistry` = Home, Transactions, Settings, CashWidget, BankSms, PaymentNotifications; `FeatureCatalogModule` provides `FeatureCatalog`.
+  `FeatureRegistry.kt` lists every feature; `FeatureCatalogModule` provides `FeatureCatalog`.
   `MainActivity.onStart` calls `onAppOpened` on switched-on features with `hasAccess`.
 - `feature/home`: month totals, "Cash in hand" (hidden with the cash widget off), link cards, top 5 categories, last 5, + button.
 - `feature/transactions`: month list by day, editor (`EditorViewModel`, `EditorScreen`, `TransactionForm`), save, delete with confirmation.
@@ -104,45 +109,41 @@ Part of Phase 5 is built and confirmed: sorting (D-073–D-077), "Add older paym
   plus WorkManager's `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE` (D-040),
   plus `RECEIVE_SMS`, `READ_SMS` from `capture/sms` (adb install → RESTRICTION_INSTALLER_EXEMPT).
   `PaymentNotificationListener` service (BIND_NOTIFICATION_LISTENER_SERVICE). No FLAG_SECURE (screenshots allowed).
-- `gradlew test assembleDebug` passes: 332 unit tests. On-device tests (`connectedDebugAndroidTest`): 4 pass.
+- `gradlew test assembleDebug` passes: 384 unit tests. On-device tests (`connectedDebugAndroidTest`): 8 pass.
 - One GitHub repo (D-088, GUARDRAILS 10): `public` = https://github.com/Shivsn2468/copper, only via `tools/privacy/publish.sh`, when
   the owner asks. Never push a branch to it. History, branches and tags are on the laptop only. Actions build on every push (JDK 25).
-- The phone's Copper is installed from this laptop (debug key in `%USERPROFILE%\.android`); GitHub APKs
-  can't update it (D-031).
-- Driving the phone: tap by text via `uiautomator dump` + `adb shell input tap`. The phone's own screen
-  lock must be unlocked by the owner; never enter their PIN.
+- The phone's Copper is installed from this laptop (debug key in `%USERPROFILE%\.android`); GitHub APKs can't update it (D-031).
+- Driving the phone: tap by text via `uiautomator dump` + `input tap`, checking first which app is in front. Never enter their PIN.
 ## Half-done
-- None in progress. The safety copy from before Phase 9 (`files/safety-before-phase9` in Copper's private storage) is still on the phone;
-  ask the owner before deleting it.
-- Not seen on the phone yet: a real payment ticking a bill, a real SMS repayment, a lending reminder coming by itself.
+- The owner's real Kotak statement is `samples/raw/kotak-statement.csv` (never print it).
+- Safety copies `files/safety-before-phase9`, `-phase10` and `-statements` in Copper's private storage: ask the owner before deleting them.
+- Not seen on the phone yet: the monthly backup reminder, a real payment ticking a bill, a real SMS repayment, a lending reminder coming by itself.
 - To test the daily job: a temporary build whose `refresh()` plans now + 2 minutes (UPDATE); WorkManager won't run it early, and keeps
   15 minutes between runs. Afterwards put the normal APK back.
 - `samples/kotak.txt` (32) and `samples/jupiter.txt` (25), masked (amounts too), committed. Raw copy: `samples/raw/all.txt` (no OTPs) + key `samples/raw/mask-key.txt`, git-ignored, never
   commit. Re-run (Git Bash, repo root): `bash tools/samples/pull-sms.sh`, then
   `gawk -f tools/samples/classify.awk -f tools/samples/mask.awk samples/raw/all.txt` and `python tools/samples/fake_dates.py` (D-056, D-057).
-  Never print raw text; read only masked files. Leak check: compare mask-key values with the masked files.
-- Senders (D-058, D-059, owner-confirmed): match the middle only, `^[A-Z]{2}-KOTAKB(-[A-Z])?$` = Kotak,
-  `^[A-Z]{2}-FEDBNK(-[A-Z])?$` = Jupiter. `-FEDOTP` never read;
-  `-KOTAKD` (app alerts, no payments) left out. Kotak's own OTPs come from `-KOTAKB`: the parser must drop them.
+  Never print raw text; leak check: compare mask-key values with the masked files.
+- Senders (D-058, D-059, owner-confirmed): match the middle only, `^[A-Z]{2}-KOTAKB(-[A-Z])?$` = Kotak, `^[A-Z]{2}-FEDBNK(-[A-Z])?$` = Jupiter. `-FEDOTP` never read; `-KOTAKD` left out. Kotak's own OTPs come from `-KOTAKB`: the parser must drop them.
 - Still without a sample: refund, interest, Kotak ATM, Kotak card spend in a shop, any Jupiter/Federal credit SMS.
 - `samples/notifications.txt`: one Jupiter credit, masked. Wanted: money from another person, refund, interest, bank transfer.
   `bash tools/samples/pull-notifications.sh` (only what is in the shade now), then
   `gawk -f tools/samples/mask-notifications.awk samples/raw/notifications.txt`, then `python tools/samples/fake_dates.py`.
 ## Known bugs: none known.
 ## Next step
-Phase 10 (backup) in a new session, on a new branch from `main`. Ask whether to publish. Budgets' carry-over shows after a month ends.
+Phase 11 in a new session, on a new branch from `main`. Ask whether to publish, if not done. Budgets' carry-over shows after a month ends.
 UPI Lite and wallet top-ups count as spending (D-075); their payments aren't seen. Never commit `samples/raw/` or the
 untracked "Personal expense tracker app plan.md".
 ## Later (ideas, not now)
+- Jupiter statements (probably Excel; its app needs Android's developer options off). A cash withdrawal in a Kotak statement has no sample yet.
 - `material-icons-extended` makes the debug APK about 63 MB; R8 in release builds strips unused icons.
 - Lending: a balance from before Copper, without a payment. A share set off against what they owe you isn't counted as spending (D-104).
 - Bills that renew every 28 days (many phone recharges): only monthly and yearly exist, so their date drifts.
 - `FeatureEntry` still needs home cards. Switching off a tab feature isn't supported yet (shared editor route).
 - Custom categories must get ids from 1000 up explicitly (the categories table has no auto-increment).
 - Release builds: check SQLCipher's bundled R8 rules keep working.
-- Maybe: give CI a fixed debug key (a GitHub secret) so its APKs could update the phone's copy. Home reads "this month" when it opens; after midnight on the 1st it updates on the next fresh start.
+- Home reads "this month" when it opens; after midnight on the 1st it updates on the next fresh start.
 - Phase 11: try removing WorkManager's `FOREGROUND_SERVICE` and `ACCESS_NETWORK_STATE` (D-040).
 - Widget picker shows no preview picture yet (Glance 1.2: `providePreview`). If a Glance session is still live at midnight (rare), "today" updates on the next save instead.
-- An SMS entry you delete can come back if it is within 10 minutes before the last catch-up's newest SMS
-  (catch-up overlap). Phase 5's "ignore" is the better way to hide one.
+- An SMS entry you delete can come back if it is within 10 minutes before the last catch-up's newest SMS (catch-up overlap).
 - A screen listing remembered payees, to see or delete them. Rules by UPI ID, keyword, amount and account.

@@ -8,7 +8,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 @Database(
-    version = 4,
+    version = CopperDatabase.VERSION,
     exportSchema = true,
     entities = [
         AccountEntity::class,
@@ -39,6 +39,9 @@ abstract class CopperDatabase : RoomDatabase() {
 
     companion object {
         const val FILE_NAME = "copper.db"
+
+        /** Goes up by one with every change to the tables; each step has a migration in [MIGRATIONS]. */
+        const val VERSION = 4
 
         /**
          * Opens the database, encrypted on disk with SQLCipher (AES-256) using [passphrase].

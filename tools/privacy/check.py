@@ -1,19 +1,20 @@
 """Looks for personal details in what git would publish, before it is pushed. The repository is PUBLIC.
 
-Compares the text of commits with the real messages in samples/raw (which stay on this laptop),
+Compares the text of commits with the real messages and statements in samples/raw (which stay on this laptop),
 and never prints a real value: only what kind it is and where it was found.
 
   python tools/privacy/check.py public/main..<commit>  what a push to the public repository would add
   python tools/privacy/check.py --all-public          everything already on GitHub
 Exit code: 0 clean, 1 something found, 2 couldn't check.
 """
+import csv
 import pathlib
 import re
 import subprocess
 import sys
 
 RAW = pathlib.Path("samples/raw")
-FORBIDDEN = re.compile(r"^samples/raw/|expense tracker app plan|\.(jks|keystore|p12|copperbackup|db)$|^local\.properties$", re.I)
+FORBIDDEN = re.compile(r"^samples/raw/|\.xlsx?$|expense tracker app plan|\.(jks|keystore|p12|copperbackup|db)$|^local\.properties$", re.I)
 # Company names that say nothing about the owner by themselves. Add a name only if it is a well-known business.
 PUBLIC_NAMES = {
     "google", "google play", "google pay", "spotify", "spotify si", "swiggy", "swiggy ltd", "zomato", "zepto", "amazon",
@@ -56,6 +57,22 @@ def private_values():
                 r"(?:\bto|\bfrom|beneficiary|\bby|towards|spent@|withdrawn@) ([A-Z][A-Za-z0-9 .&'-]{3,40}?)(?= on |\. ?Ref|\.UPI|\.Ref|\. UPI|\. UTR| for | is | till |,|-Federal)", text)
         },
     }
+    # Bank statements: names between slashes, and the name, address and numbers above the payments.
+    for statement in RAW.glob("*.csv"):
+        rows = list(csv.reader(statement.read_text(encoding="utf-8-sig", errors="replace").splitlines()))
+        top = next((i for i, r in enumerate(rows) if r and r[0] == "Sl. No."), 0)
+        words = set("account statement currency inr branch nominee name ifsc micr period no no. from to savings india bank kotak mahindra phase".split())
+        header = " ".join(cell for r in rows[:top] for cell in r)
+        values["name on the statement"] = values.get("name on the statement", set()) | {
+            w for w in re.findall(r"[^\W\d_]{5,}", header) if w.lower() not in words
+        }
+        values["long number"] |= set(re.findall(r"(?<!\d)\d{8,}(?!\d)", header))
+        for r in rows[top + 1:]:
+            if len(r) == 9:
+                values["long number"] |= set(re.findall(r"(?<!\d)\d{8,}(?!\d)", r[3] + " " + r[4]))
+                payee = re.match(r"(?:UPI|PCD/\d+)/([^/]+)/|NEFT \S+ (.+)", r[3])
+                if payee:
+                    values["name"].add((payee[1] or payee[2]).strip())
     email = git("config", "user.email").strip()
     values["your email"] = {email} if email else set()
     values["your own name"] = set(git("config", "user.name").split()) | {pathlib.Path.home().name}
