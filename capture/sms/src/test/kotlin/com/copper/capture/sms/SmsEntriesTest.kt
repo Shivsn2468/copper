@@ -138,4 +138,16 @@ class SmsEntriesTest {
         assertEquals(null, entry.upiReference)
         assertEquals(false, entry.isTransfer)
     }
+
+    @Test
+    fun `an SMS for money the Jupiter app already told Copper about adds nothing`() {
+        fun credit(source: TransactionSource, at: Instant) = Transaction(
+            amount = Money(500_00), direction = Direction.CREDIT, accountId = DefaultAccount.JUPITER.id,
+            categoryId = null, occurredAt = at, source = source,
+        )
+        val notified = listOf(credit(TransactionSource.NOTIFICATION, noon).copy(id = 4, isTransfer = true))
+        val bySms = credit(TransactionSource.SMS, noon.plusSeconds(8 * 60)).copy(upiReference = "123456789012")
+        assertTrue(SmsEntries.alreadySaved(bySms, notified, zone))
+        assertEquals(false, SmsEntries.alreadySaved(bySms.copy(occurredAt = noon.plusSeconds(11 * 60)), notified, zone))
+    }
 }

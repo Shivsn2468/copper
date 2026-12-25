@@ -14,7 +14,7 @@ import com.copper.core.feature.FeatureIds
 import com.copper.core.feature.SpecialAccess
 
 /**
- * Payment notifications: no tab of its own. Its switch in Settings opens Android's "Notification
+ * Jupiter notifications: no tab of its own. Its switch in Settings opens Android's "Notification
  * access" page for Copper, and shows as on only while that access is granted. Switching it off
  * in Copper turns the listener off, so Android stops passing it notifications at all.
  */

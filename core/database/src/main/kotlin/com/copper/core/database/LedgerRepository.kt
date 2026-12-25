@@ -5,6 +5,7 @@ import com.copper.core.model.Account
 import com.copper.core.model.Category
 import com.copper.core.model.CategoryKind
 import com.copper.core.model.MonthRange
+import com.copper.core.model.OwnTransfers
 import com.copper.core.model.Rule
 import com.copper.core.model.RuleOrigin
 import com.copper.core.model.RuleType
@@ -73,13 +74,33 @@ class LedgerRepository internal constructor(
     suspend fun transactionsBetween(start: Instant, endExclusive: Instant): List<Transaction> =
         run { db -> db.transactionDao().between(start.toEpochMilli(), endExclusive.toEpochMilli()).map { it.toModel() } }
 
-    /** Adds several new entries at once (e.g. from bank SMS), telling listeners once. Returns how many. */
+    /**
+     * Adds several new entries at once (from bank SMS or a notification), telling listeners once.
+     * Returns how many. A new entry that completes a move from Kotak to Jupiter marks both halves as
+     * a transfer in the same step (D-094).
+     */
     suspend fun addAll(transactions: List<Transaction>): Int {
         if (transactions.isEmpty()) return 0
         require(transactions.all { it.id == 0L }) { "addAll only adds new entries" }
-        val ids = run { db -> db.transactionDao().insertAll(transactions.map { it.toEntity() }) }
+        val ids = run { db ->
+            db.withTransaction {
+                db.transactionDao().insertAll(transactions.map { it.toEntity() }).also { markOwnTransfers(db, transactions, it.toSet()) }
+            }
+        }
         notifyChanged()
         return ids.size
+    }
+
+    /** Looks only at pairs with one of the [added] entries, so a match you undo stays undone. */
+    private suspend fun markOwnTransfers(db: CopperDatabase, added: List<Transaction>, newIds: Set<Long>) {
+        val times = added.filter(OwnTransfers::couldMatter).map { it.occurredAt }
+        if (times.isEmpty()) return
+        val dao = db.transactionDao()
+        // Twice the window: a payment near the edge may already belong to a credit just beyond it.
+        val reach = OwnTransfers.WINDOW.multipliedBy(2)
+        val around = dao.between(times.min().minus(reach).toEpochMilli(), times.max().plus(reach).toEpochMilli() + 1)
+        OwnTransfers.match(around.map { it.toModel() }, newIds, db.ruleDao().all().map { it.toModel() }, kinds(db))
+            .forEach { dao.place(it, Rule.OWN_TRANSFER) }
     }
 
     /** Adds a new transaction (id 0) or replaces an existing one. Returns its id. */

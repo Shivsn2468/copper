@@ -1,10 +1,8 @@
-# Memory — last updated 2026-12-25 (Phases 6 and 7 done, merged into main)
+# Memory — last updated 2026-12-25 (Phases 4, 6 and 7 done, merged into main)
 ## Current phase and task
-Phases 0–3, 6 and 7 are done. Everything so far is merged into `main` on the laptop; start the next phase on a new
-branch from `main`. Phase 4 (UPI notifications and duplicate check): task 1 (notification
-listener, D-068–D-070) is built and confirmed. Tasks 2–4 are paused: the owner wants spending per category first
-(D-072), so part of Phase 5 is built: sorting (D-073–D-077)
-"Add older payments" (D-078) and "Spending by category" (D-079), all confirmed.
+Phases 0–4, 6 and 7 are done and merged into `main` on the laptop; start the next phase on a new branch from `main`. Phase 4 was made smaller with the owner's OK
+(D-093–D-095) and is done: confirmed by the owner on the phone, tagged `phase-4`.
+Part of Phase 5 is built: sorting (D-073–D-077), "Add older payments" (D-078) and "Spending by category" (D-079), confirmed.
 Comparing months (D-081) is confirmed too.
 Phase 7 (budgets, D-082–D-087) is done: the owner confirmed the 80% alert on the phone.
 Phase 6 (D-089–D-092) is done: the owner confirmed it on the phone.
@@ -48,12 +46,16 @@ Phase 6 (D-089–D-092) is done: the owner confirmed it on the phone.
   `OlderPayments` (pure: `period(today)` = 1 Jan to end of last month, `newEntries`, no cash side for ATM) and
   `OlderPaymentsScreen` (route `bank_sms/older`), `SmsCapture.countOlder` / `addOlder` (D-078).
   Checked against the real inbox: only an older Jupiter wording is unrecognised.
-- `capture/notifications` (Android library; core/model, designsystem, feature; no Hilt, no DB yet): `UpiApp` (6
-  exact packages, D-068; Amazon Pay = `in.amazon.mShop.android.shopping`), `PaymentNotifications.accept(pkg, title,
-  text, bigText, postedAt)` → `PaymentNotification` or null (pure: other apps, no words, OTP-like anywhere → null;
-  big text preferred), `PaymentNotificationListener` (NotificationListenerService, package check first; task 1's
-  `onPaymentNotification` is an empty stub for task 2), `PaymentNotificationsFeature` (id `payment_notifications`,
-  `specialAccess` = notification access; `onSwitched` enables/disables the listener component, `requestRebind`).
+- `capture/notifications` (Android library; core/model, database, feature, settings; Hilt): only `JUPITER_PACKAGE` =
+  `money.jupiter` (D-093). `PaymentNotifications.accept(pkg, title, text, bigText, paidAt)` → `PaymentNotification` or
+  null (pure: other apps, no words, OTP-like → null), `JupiterReader.moneyReceived` (one sampled wording, else null),
+  `NotificationEntries.newEntry` (pure; Jupiter credit, no payee, source NOTIFICATION; doubles D-095), `paidAt` (the
+  notification's `when` if sane), `NotificationCapture` (@Singleton, IO scope, mutex), `PaymentNotificationListener`
+  (package check first), `PaymentNotificationsFeature` (id `payment_notifications`, shown as "Jupiter notifications";
+  `onSwitched` enables/disables the listener component, `requestRebind`). Tests read `samples/notifications.txt`.
+- Own transfers (D-094): `core/model` `OwnTransfers.match` (Kotak debit + notified Jupiter credit, same amount, 5 min; never
+  a categorised, known-shop or sorted payee, or an ATM withdrawal), called in `LedgerRepository.addAll` for new entries
+  only, so an undo sticks. `core/model` `Doubles.closeInTime` (2 min; 10 min SMS vs notification), shared with `SmsEntries`.
 - `core/model`: `Money` (+ `parse`, `toInput`, `MAX_ENTRY` ₹10 crore), `Transaction`, `Account`/`DefaultAccount`,
   `Category`/`DefaultCategory`, `Rule`, `Person`, `MonthRange`, `totals()`, `byDay()`/`DayGroup`,
   `spendingByCategory()`/`CategorySpend`; `Cash.kt`: `cashAccountId()`, `balanceOf(accountId)` (transfers count,
@@ -97,7 +99,7 @@ Phase 6 (D-089–D-092) is done: the owner confirmed it on the phone.
   plus WorkManager's `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE` (D-040),
   plus `RECEIVE_SMS`, `READ_SMS` from `capture/sms` (adb install → RESTRICTION_INSTALLER_EXEMPT).
   `PaymentNotificationListener` service (BIND_NOTIFICATION_LISTENER_SERVICE). No FLAG_SECURE (screenshots allowed).
-- `gradlew test assembleDebug` passes: 206 unit tests. On-device tests (`connectedDebugAndroidTest`): 3 pass.
+- `gradlew test assembleDebug` passes: 224 unit tests. On-device tests (`connectedDebugAndroidTest`): 3 pass.
 - One GitHub repo (D-088, GUARDRAILS 10): `public` = https://github.com/Shivsn2468/copper, only via `tools/privacy/publish.sh`, when
   the owner asks. Never push a branch to it. History, branches and tags are on the laptop only. Actions build on every push (JDK 25).
 - The phone's Copper is installed from this laptop (debug key in `%USERPROFILE%\.android`); GitHub APKs
@@ -115,26 +117,17 @@ Phase 6 (D-089–D-092) is done: the owner confirmed it on the phone.
 - Senders (D-058, D-059, owner-confirmed): match the middle only, `^[A-Z]{2}-KOTAKB(-[A-Z])?$` = Kotak,
   `^[A-Z]{2}-FEDBNK(-[A-Z])?$` = Jupiter. `-FEDOTP` never read;
   `-KOTAKD` (app alerts, no payments) left out. Kotak's own OTPs come from `-KOTAKB`: the parser must drop them.
-- Still without a sample: refund, interest, Kotak ATM, Kotak card spend in a shop, any Jupiter/Federal credit.
+- Still without a sample: refund, interest, Kotak ATM, Kotak card spend in a shop, any Jupiter/Federal credit SMS.
+- `samples/notifications.txt`: one Jupiter credit, masked. Wanted: money from another person, refund, interest, bank transfer.
+  `bash tools/samples/pull-notifications.sh` (only what is in the shade now), then
+  `gawk -f tools/samples/mask-notifications.awk samples/raw/notifications.txt`, then `python tools/samples/fake_dates.py`.
 
 ## Known bugs: none known.
 
 ## Next step
-Phase 8 (subscriptions and bills), or back to Phase 4 task 2: the owner chooses. Ask whether to
-publish if that hasn't been answered. Budgets' carry-over shows after a month ends.
-
-Paused: Phase 4 task 2 (parsers for amount, payee, UPI reference per app), in this session (owner: one session per
-phase). Samples first (GUARDRAILS 5). Tools are built: the owner pays and leaves notifications in the
-shade, then `bash tools/samples/pull-notifications.sh` (adb dumpsys, six packages only, sensitive/OTP left out,
-counts only; appends to git-ignored `samples/raw/notifications.txt`) and
-`gawk -f tools/samples/mask-notifications.awk samples/raw/notifications.txt` → `samples/notifications.txt`
-(key `samples/raw/notification-mask-key.txt`; also masks every capitalised name not on its ALLOWED list).
-Shared mask functions are in `tools/samples/mask-lib.awk` (`@include`d; SMS output unchanged). No adb route to
-Android's notification history was found (`dumpsys notification_history` doesn't exist): only the shade works.
-Notifications come only sometimes.
-Ask the owner which apps they use when collecting samples; don't write it here. Lite and wallets get separate accounts (D-071) later; until then top-ups count as spending (D-075). The Jupiter app (`money.jupiter`)
-isn't one of the six; its UPI payments are already caught by Federal Bank SMS. Jupiter credits are "Unrecognised" until a sample exists. Never commit
-`samples/raw/` or the untracked "Personal expense tracker app plan.md".
+Phase 8 (subscriptions and bills) in a new session. Ask whether to publish. Budgets' carry-over shows after a month ends.
+UPI Lite and wallet top-ups count as spending (D-075); their payments aren't seen. Never commit `samples/raw/` or the
+untracked "Personal expense tracker app plan.md".
 
 ## Later (ideas, not now)
 - `material-icons-extended` makes the debug APK about 63 MB; R8 in release builds strips unused icons.

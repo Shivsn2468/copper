@@ -41,17 +41,16 @@
 
 **Done when:** every sample passes its test and a real payment shows up in the app within 5 seconds. — **Passed on the phone, 21 December 2026.**
 
-## Phase 4 — UPI notifications and duplicate check
+## Phase 4 — Jupiter notifications and own transfers
 
-*Tasks 2 to 4 are paused: categories come first (your choice, 25 December 2026).*
+*Made smaller with your OK, 25 December 2026 (D-093): the payment apps are no longer read, because the bank SMS already covers payments from a bank account.*
 
-- [x] Notification listener limited to PhonePe, Google Pay, Paytm, Amazon Pay, BHIM and MobiKwik — `capture/notifications`, "Payment notifications" switch; confirmed on the phone, 21 December 2026 (nothing saved until task 2)
-- [ ] Parsers for amount, payee name and UPI reference number for each app
-- [ ] Duplicate check: match on the 12-digit UPI reference; if there isn’t one, match on amount and account within 3 minutes
-- [ ] Merge: keep the bank SMS as the record and add the merchant name from the app
-- [~] Detect transfers between your own Kotak and Jupiter accounts and exclude them from spending — built, waiting for your check on the phone
+- [x] Notification listener — built for six payment apps, confirmed on the phone, 21 December 2026; since 25 December 2026 it reads only the Jupiter app (D-093)
+- [x] Read the Jupiter app's "Money Credited" notification and save it as money received in Jupiter — confirmed on the phone, 25 December 2026
+- [x] Duplicate check: a notification posted twice, or a bank SMS for the same money, adds nothing — tested on the laptop
+- [x] Detect transfers from Kotak to Jupiter and leave them out of spending: same amount within 5 minutes (D-094) — confirmed on the phone, 25 December 2026
 
-**Done when:** one Google Pay payment produces exactly one entry showing the merchant name.
+**Done when:** a small Kotak-to-Jupiter transfer shows as a transfer (Kotak out, Jupiter in), each side once, and doesn't change this month's spending. — **Passed on the phone, 25 December 2026.**
 
 ## Phase 5 — Categorisation engine
 

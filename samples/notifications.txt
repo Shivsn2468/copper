@@ -1,0 +1,9 @@
+# App notifications: real, masked. UPI IDs, account digits, phone numbers, reference
+# numbers, amounts, balances and every name (people and shops) are fake. Dates and times are made up.
+# Each block: === id | type guess | date posted, then the notification's title, text,
+# expanded text (big, if different) and sub-text (sub, if any).
+
+=== jupiter-01 | credit | 2026-11-12
+title: Money Credited 🎉
+text: You've just received ₹2.0 in your account
+

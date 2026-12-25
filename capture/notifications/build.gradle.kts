@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -21,9 +22,23 @@ android {
 
 dependencies {
     api(project(":core:model"))
+    implementation(project(":core:database"))
     // The feature's icon in Settings.
     implementation(project(":core:designsystem"))
     implementation(project(":core:feature"))
+    implementation(project(":core:settings"))
+
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
 
     testImplementation(libs.junit)
+}
+
+// The reader's test uses the masked samples in the repository's samples folder (never samples/raw).
+val sampleFile = rootProject.file("samples/notifications.txt")
+val samplesDir = rootProject.file("samples").absolutePath
+tasks.withType<Test>().configureEach {
+    inputs.file(sampleFile).withPropertyName("samples")
+    systemProperty("copper.samples", samplesDir)
 }

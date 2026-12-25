@@ -309,3 +309,20 @@
   file holds exactly the list on the screen; if Android closed Copper meanwhile, it saves nothing rather than the wrong
   list. "Spent" and "Received" are separate columns that add up to the screen's totals, with own transfers and ignored
   entries under "Not counted". UPI reference numbers are left out, and text that looks like a formula is made harmless.
+- **D-093: Copper listens only to the Jupiter app (`money.jupiter`), not to payment apps (owner, 2026-12-25; replaces
+  D-068's list, and D-071 and D-072 for Phase 4).** A payment from a bank account also sends a bank SMS, and an app's
+  notification can't be relied on. Money received in Jupiter was the real gap: no bank SMS for it. The Kotak 811 app isn't read,
+  because the Kotak SMS covers it. What is missed: payments from UPI Lite or a wallet, which can be added by hand,
+  but the top-up already counts as spending (D-075), so count one or the other. The feature's id stays
+  `payment_notifications`; its name in Settings is "Jupiter notifications".
+- **D-094: Money out of Kotak and a Jupiter notification for the same amount within 5 minutes are your own transfer
+  (owner, 2026-12-25).** The notification has no UPI number and no name, so D-074's match can't work. `OwnTransfers.match`
+  (core/model) runs inside `LedgerRepository.addAll`, in either order of arrival; the nearest in time wins and each
+  payment has one other half. Both lines are kept, marked as transfers, like an ATM withdrawal. Never matched: a payment
+  with a category, to a known shop or to a payee you sorted, or an ATM withdrawal. A coincidence is still possible.
+  Only pairs with a newly added entry are looked at, so turning off "Between my own accounts" sticks.
+  Until the notification comes, the Kotak side counts as spending, so a budget alert could come first.
+- **D-095: One notification, one entry.** Same amount into Jupiter within 2 minutes is the same money, or within 10 minutes
+  when one record is a bank SMS and the other a notification (`Doubles.closeInTime`). So two real credits of the same
+  amount within 2 minutes count as one. The time saved is the notification's own (`when`), which stays put if the app posts it
+  again, unless it is missing, in the future or over a day old. Only the sampled wording is read; others are ignored.

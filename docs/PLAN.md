@@ -4,14 +4,14 @@ December 2026
 
 ## Overview
 
-The app is a private, fully offline Android app. It records every debit and credit from Kotak and Jupiter and from six UPI apps without you typing anything, sorts each one into a category, and lets you log cash from a home-screen widget in two taps. It is built in 12 phases, and each phase ends with a working app on your phone.
+The app is a private, fully offline Android app. It records every debit and credit from Kotak and Jupiter without you typing anything, sorts each one into a category, and lets you log cash from a home-screen widget in two taps. It is built in 12 phases, and each phase ends with a working app on your phone.
 
 | Area | Decision |
 | --- | --- |
 | Device | An Android 15 phone; installed directly (sideloaded), not from the Play Store |
 | Banks | Kotak Mahindra Bank and Jupiter, debit cards only, no credit cards |
-| UPI apps | PhonePe, Google Pay, Paytm, Amazon Pay, BHIM, MobiKwik |
-| Capture methods | Bank SMS, UPI app notifications, cash widget, manual entry, bank statement import |
+| UPI apps | Not read since 25 December 2026 (D-093); their payments arrive as bank SMS |
+| Capture methods | Bank SMS, Jupiter app notifications, cash widget, manual entry, bank statement import |
 | Categorising | Fully offline: built-in rules plus rules learned from your corrections |
 | Internet access | None: the app has no internet permission at all |
 | Backup | Password-encrypted export file that you save wherever you like |
@@ -59,7 +59,7 @@ core/designsystem        colours, type, icons, shared components
 core/security            app lock, Keystore, encryption helpers
 capture/pipeline         parse -> deduplicate -> categorise
 capture/sms              SMS receiver, parsers/kotak, parsers/jupiter
-capture/notifications    one parser per UPI app
+capture/notifications    reads the Jupiter app's notifications
 feature/home             feature/transactions     feature/insights
 feature/budgets          feature/subscriptions    feature/lending
 feature/backup           feature/widget
@@ -85,7 +85,7 @@ The strongest protection is that the app cannot reach the internet. Everything e
 | Screen privacy | Screenshots stay allowed (your choice, 21 Dec 2026), so there is no `FLAG_SECURE`. A “hide amounts” switch shows ₹•••• until you tap. |
 | No cloud copy | `allowBackup="false"` and data-extraction rules stop Android’s own cloud and device-transfer backup from copying the data. |
 | Encrypted export | Backup files are encrypted with AES-256-GCM using a key derived from your backup password with Argon2id. Without the password the file is unreadable. |
-| Minimum data read | Parsers act only on messages from known bank sender IDs and the six UPI app packages. Messages containing “OTP” or similar are ignored and never stored. |
+| Minimum data read | Parsers act only on messages from known bank sender IDs and the Jupiter app's package. Messages containing “OTP” or similar are ignored and never stored. |
 | Narrow permissions | `RECEIVE_SMS`, `READ_SMS` (one-time inbox import), notification access and `POST_NOTIFICATIONS`. No contacts, location, storage or accessibility access. |
 | Signed releases | Release builds are shrunk with R8 and signed with your own key. Keep that key file and its password backed up, because updates need it. |
 
@@ -186,17 +186,18 @@ Goal: Kotak and Jupiter transactions appear automatically within seconds.
 
 **Done when:** every sample passes its test and a real payment shows up in the app within 5 seconds.
 
-### Phase 4 — UPI notifications and duplicate check
+### Phase 4 — Jupiter notifications and own transfers
 
-Goal: each payment appears exactly once, with the merchant’s real name.
+*Reworded with the owner's agreement, 25 December 2026 (D-093). It used to read six payment apps.*
 
-- [ ] Notification listener limited to PhonePe, Google Pay, Paytm, Amazon Pay, BHIM and MobiKwik
-- [ ] Parsers for amount, payee name and UPI reference number for each app
-- [ ] Duplicate check: match on the 12-digit UPI reference; if there isn’t one, match on amount and account within 3 minutes
-- [ ] Merge: keep the bank SMS as the record and add the merchant name from the app
-- [ ] Detect transfers between your own Kotak and Jupiter accounts and exclude them from spending
+Goal: money received in Jupiter is noticed, and money moved from Kotak to Jupiter isn't counted as spending.
 
-**Done when:** one Google Pay payment produces exactly one entry showing the merchant name.
+- [ ] Notification listener limited to the Jupiter app
+- [ ] Read "Money Credited" and save it as money received in Jupiter
+- [ ] Duplicate check: a notification posted twice, or a bank SMS for the same money, adds nothing
+- [ ] Detect transfers from Kotak to Jupiter (same amount within 5 minutes) and exclude them from spending
+
+**Done when:** a small Kotak-to-Jupiter transfer shows as a transfer, each side once, and doesn't change this month's spending.
 
 ### Phase 5 — Categorisation engine
 

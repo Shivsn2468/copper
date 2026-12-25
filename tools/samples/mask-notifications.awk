@@ -29,6 +29,7 @@ BEGIN {
   APP["in.amazon.mShop.android.shopping"] = "amazon"
   APP["in.org.npci.upiapp"] = "bhim"
   APP["com.mobikwik_new"] = "mobikwik"
+  APP["money.jupiter"] = "jupiter"
 
   split("a about account accounts added add alert amazon amount an and app at auto autopay balance bank " \
         "been bhim bill by card cash cashback check collect completed credited debited delivered details " \
@@ -36,7 +37,7 @@ BEGIN {
         "mandate mobikwik money my new no now of offer on or order owner paid pay payment payments paytm " \
         "pending person phonepe received receive recharge ref refund refunded reminder request requested " \
         "rewards reward rs scan scratch self sent send successful successfully success tap the this to today " \
-        "transaction transactions transfer transferred txn upi via view wallet was we with won you your " \
+        "transaction transactions transfer transferred txn upi via view wallet was we with won you you've your " \
         "a b c d e f g h i j k l m n o p q r s t u v w x y z", w, " ")
   for (i in w) ALLOWED[w[i]] = 1
 }
@@ -113,7 +114,7 @@ function mask_all(s,    out, m, start, len, words, i, plain) {
 
 END {
   file = OUTDIR "/notifications.txt"
-  printf "# Payment-app notifications: real, masked. UPI IDs, account digits, phone numbers, reference\n" > file
+  printf "# App notifications: real, masked. UPI IDs, account digits, phone numbers, reference\n" > file
   printf "# numbers, amounts, balances and every name (people and shops) are fake. Dates are real.\n" > file
   printf "# Each block: === id | type guess | date posted, then the notification's title, text,\n" > file
   printf "# expanded text (big, if different) and sub-text (sub, if any).\n\n" > file

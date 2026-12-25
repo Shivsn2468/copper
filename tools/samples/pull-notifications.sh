@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Copies the payment apps' notifications that are in the phone's notification shade right now (over USB,
+# Copies the Jupiter app's notifications that are in the phone's notification shade right now (over USB,
 # with adb) into samples/raw/notifications.txt. Run it again after more payments: new ones are added,
 # ones already copied are skipped. samples/raw/ is git-ignored: real notifications never get committed.
 #
-# Only the six payment apps (PhonePe, Google Pay, Paytm, Amazon, BHIM, MobiKwik) are kept. Notifications
+# Only the Jupiter app is kept, the one app Copper listens to (D-093). Notifications
 # Android marks as sensitive (OTPs) and anything that looks like an OTP are left out.
 # Prints counts only, never notification text.
 #
@@ -20,8 +20,7 @@ touch "$OUT"
   | tr -d '\r' \
   | gawk -v out="$OUT" '
       BEGIN {
-        split("com.phonepe.app com.google.android.apps.nbu.paisa.user net.one97.paytm " \
-              "in.amazon.mShop.android.shopping in.org.npci.upiapp com.mobikwik_new", p, " ")
+        split("money.jupiter", p, " ")
         for (i in p) apps[p[i]] = 1
         OTP = "\\<otp\\>|one[ -]?time pass|verification code|do not share|don.?t share"
         # Records already saved, so a second run adds only new ones.

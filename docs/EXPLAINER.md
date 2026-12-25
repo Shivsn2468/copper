@@ -1,8 +1,7 @@
 # Copper, explained
 
 *A plain-English guide to the app we are building, for someone making an app for the first time.
-Claude Code updates it at the end of every session. Last updated: 25 December 2026 (sorting into
-categories, spending by category, budgets, search and saving a list as a file are on your phone).*
+Claude Code updates it at the end of every session. Last updated: 25 December 2026 (the smaller Phase 4: Jupiter notifications and own transfers).*
 
 ---
 
@@ -11,7 +10,7 @@ categories, spending by category, budgets, search and saving a list as a file ar
 Copper is a money tracker that runs only on your phone. When it is finished it will:
 
 - notice every payment and refund from your Kotak and Jupiter accounts by reading the bank's SMS,
-- notice payments in PhonePe, Google Pay, Paytm and the other UPI apps from their notifications,
+- notice money received in Jupiter from the Jupiter app's notification, because the bank sends no SMS for it,
 - let you log cash spending from a home-screen widget in two taps,
 - sort everything into categories (Food, Rent, Fuel, …) and show you where your money went.
 
@@ -106,11 +105,11 @@ below it, never the ones beside it. That keeps each feature removable without br
  feature/budgets        monthly limits, and an alert when one is nearly used up
  feature/search         finds payments, and saves a list as a file
  capture/sms            reads bank SMS and says what each one means
- capture/notifications  listens to the six payment apps' notifications (Phase 4)
+ capture/notifications  reads "money received" from the Jupiter app's notification (Phase 4)
 ```
 
 `core` boxes hold shared foundations; `feature` boxes hold things you see and use; `capture` boxes turn
-messages from outside (bank SMS now, payment-app notifications in Phase 4) into transactions.
+messages from outside (bank SMS and the Jupiter app's notifications) into transactions.
 
 ---
 
@@ -141,7 +140,7 @@ You never need to edit these by hand, but here is what they are when you see the
 | `tools/samples/fake_dates.py` | Gives every masked message made-up dates and times. Run after the masking scripts. |
 | `tools/privacy/check.py`, `publish.sh` | Look for personal details in what is about to be made public, and upload a clean copy only if there are none. |
 | `tools/samples/mask-lib.awk` | The masking rules themselves (fake UPI IDs, account digits, amounts, references, your name), shared by the SMS and notification maskers. |
-| `tools/samples/pull-notifications.sh` | Copies the six payment apps' notifications that are in your phone's pull-down shade right now. Leaves out OTPs, never shows text, and skips ones already copied, so it can be run after each payment. Android keeps no history it can read, so leave payment notifications in the shade until they're copied. |
+| `tools/samples/pull-notifications.sh` | Copies the Jupiter app's notifications that are in your phone's pull-down shade right now. Leaves out OTPs, never shows text, and skips ones already copied, so it can be run after each payment. Android keeps no history it can read, so leave Jupiter's notifications in the shade until they're copied. |
 | `tools/samples/mask-notifications.awk` | Picks a few notifications of each kind per app and writes `samples/notifications.txt`, masked like the SMS, plus every name (people and shops) swapped for "PERSON A", "PERSON B"… |
 
 ### The documents in `docs/`
@@ -188,6 +187,8 @@ Plain Kotlin with no Android in it, so it's quick to test.
 | `Month.kt` | What "this month" means (1st to the last day, Indian time), and how to add up spent and received. |
 | `Budget.kt` | A monthly limit: for which category (or all spending), from which month, how much, and whether leftovers carry over. |
 | `Otp.kt` | Spots one-time passwords and secret codes ("OTP", "verification code", "do not share"), so bank SMS and payment notifications holding one are dropped before anything reads them. Shared by both capture boxes. Plain logic, tested. |
+| `OwnTransfers.kt` | Spots your own money moving from Kotak to Jupiter: the same amount out of one and into the other within 5 minutes. Plain logic, tested. |
+| `Doubles.kt` | How close in time two records of the same amount must be to count as one payment. Shared by both capture boxes. |
 | `Cash.kt` | Your **cash in hand**: every cash entry ever, money in minus money out. ATM withdrawals add to it; entries you marked "ignored" never count. Also works out the one "Cash count" entry that makes it match the cash you counted. Plain logic, tested. |
 
 ### `core/designsystem` – the look
@@ -359,14 +360,16 @@ the encrypted database.
 | `res/values/strings.xml` | The switch's name and description, and the "Unrecognised messages" screen's words. |
 | `build.gradle.kts` | Also tells the tests where the `samples` folder is. |
 
-### `capture/notifications` – the payment-app notification listener (Phase 4)
+### `capture/notifications` – the Jupiter notification reader (Phase 4)
 
 | File | What it does |
 | --- | --- |
-| `UpiApp.kt` | The six payment apps Copper listens to, by their exact Android names: PhonePe, Google Pay, Paytm, Amazon Pay (which lives inside the Amazon shopping app), BHIM and MobiKwik. Every other app is unknown, so ignored. |
-| `PaymentNotification.kt` | Decides whether Copper looks at a notification: only from the six apps, only if it has words, and never if anything in it looks like a one-time password. Keeps the words only while reading them. Plain logic, tested. |
-| `PaymentNotificationListener.kt` | The doorway Android uses when a notification arrives. Its first check is which app sent it: anything not from the six is dropped before its words are read. In task 1 it saves nothing; task 2 adds the readers. |
-| `PaymentNotificationsFeature.kt` | Plugs "Payment notifications" into the app: its switch in Settings, the "Notification access" page it opens, and turning the listener off completely when you switch the feature off. |
+| `PaymentNotification.kt` | Decides whether Copper looks at a notification: only from the Jupiter app, only if it has words, and never if anything in it looks like a one-time password. Plain logic, tested. |
+| `JupiterReader.kt` | Knows Jupiter's "Money Credited" wording and picks out the amount. Any other wording is ignored. Plain logic, tested. |
+| `NotificationEntries.kt` | Turns it into one "received" entry in Jupiter, unless that money is already saved. Plain logic, tested. |
+| `NotificationCapture.kt` | Does the saving, one at a time, when a notification arrives. |
+| `PaymentNotificationListener.kt` | The doorway Android uses when a notification arrives. Its first check is which app sent it: anything not from Jupiter is dropped before its words are read. |
+| `PaymentNotificationsFeature.kt` | Plugs "Jupiter notifications" into the app: its switch in Settings, the "Notification access" page it opens, and turning the listener off completely when you switch the feature off. |
 | `AndroidManifest.xml` | Lists the listener, which only Android itself can connect to. No new permission: notification access is granted on Android's own settings page. |
 | `res/values/strings.xml` | The switch's name and description, and the listener's name on Android's page. |
 
@@ -389,7 +392,7 @@ its own sums. If any check fails, the build stops.
 
 | Kind | Where it runs | What ours check |
 | --- | --- | --- |
-| Unit tests (206) | On the laptop, and on GitHub after every upload | Money formatting and reading typed amounts; category colours are readable; month boundaries at midnight; grouping by day in Indian time; totals and "Where it went" ignore transfers and ignored entries; locking the key and spotting tampering; the database saves and reads every field; every app-lock rule; settings are saved and read back; the add/edit form keeps what it should when you edit. *New in Phase 2:* the widget's "Cash today" counts only today's cash spending; its buttons pick your most-used categories and fill gaps sensibly; the ledger rings its bell after each save and delete (and a broken listener can't spoil a save); feature switches are saved; the quick-add sheet saves cash entries timed now with the right category, refuses ₹0 and amounts over ₹10 crore, and hands what you typed to the full add screen. *New in task 3:* cash in hand adds money in and takes money out, counts ATM withdrawals and skips ignored entries and other accounts; a cash count always makes the balance exactly what you counted (₹0 included); ATM withdrawals are saved as transfers with no category. *New in Phase 3:* every one of the 57 masked bank SMS in `samples/` reads exactly as expected (amount, direction, method, who with, reference); every sample has an expected answer, so a new sample without one fails; OTPs are skipped even when they mention money; unknown money messages are "unrecognised"; only `KOTAKB` and `FEDBNK` senders are read. A payment SMS becomes one entry timed when it arrived; the same SMS seen twice, or a payment already saved (same UPI number, or same amount within 2 minutes), adds nothing; two payments with different UPI numbers both count; an ATM withdrawal adds bank-out and cash-in transfers, skipping the cash side if you added it from the widget that day; a reversal is money in; the "Unrecognised" list shows only bank SMS no reader understood, newest first, and looks back 60 days. *New in Phase 4:* only the six payment apps' exact Android names get through (not look-alikes, not the Kotak or Jupiter apps, not Amazon's other apps); anything that looks like an OTP is dropped wherever it appears in a notification; a notification with no words is ignored; the longer expanded text is used when there is one. *New with sorting:* payments group by payee whatever the spelling; your choice beats the known shops; a spending choice never touches money received; putting a wrong choice right moves only that payee's payments; ordinary names aren't mistaken for shops; one UPI number out of one account and into another is a transfer. *New with budgets:* 80% and 100% are reached exactly there, not a paisa before; each alerts once a month, even if payments are saved at the same moment; older payments never alert and a big import gives one notification; leftovers carry over only when switched on; an alert never shows an amount; updating the old database keeps every row. *New with search:* three months are whole months, also across a new year; one name in different spellings is added together; every word you type must match; an amount is found with or without paise; the days you choose are both included; the columns in a saved file add up to the totals on the screen; commas and quotes in a name don't break the file, a name can't act as a formula, and UPI numbers stay out. |
+| Unit tests (224) | On the laptop, and on GitHub after every upload | Money formatting and reading typed amounts; category colours are readable; month boundaries at midnight; grouping by day in Indian time; totals and "Where it went" ignore transfers and ignored entries; locking the key and spotting tampering; the database saves and reads every field; every app-lock rule; settings are saved and read back; the add/edit form keeps what it should when you edit. *New in Phase 2:* the widget's "Cash today" counts only today's cash spending; its buttons pick your most-used categories and fill gaps sensibly; the ledger rings its bell after each save and delete (and a broken listener can't spoil a save); feature switches are saved; the quick-add sheet saves cash entries timed now with the right category, refuses ₹0 and amounts over ₹10 crore, and hands what you typed to the full add screen. *New in task 3:* cash in hand adds money in and takes money out, counts ATM withdrawals and skips ignored entries and other accounts; a cash count always makes the balance exactly what you counted (₹0 included); ATM withdrawals are saved as transfers with no category. *New in Phase 3:* every one of the 57 masked bank SMS in `samples/` reads exactly as expected (amount, direction, method, who with, reference); every sample has an expected answer, so a new sample without one fails; OTPs are skipped even when they mention money; unknown money messages are "unrecognised"; only `KOTAKB` and `FEDBNK` senders are read. A payment SMS becomes one entry timed when it arrived; the same SMS seen twice, or a payment already saved (same UPI number, or same amount within 2 minutes), adds nothing; two payments with different UPI numbers both count; an ATM withdrawal adds bank-out and cash-in transfers, skipping the cash side if you added it from the widget that day; a reversal is money in; the "Unrecognised" list shows only bank SMS no reader understood, newest first, and looks back 60 days. *New in Phase 4:* only the Jupiter app gets through (not look-alikes, not the Kotak app, not payment apps); the masked Jupiter sample reads as expected and other wordings are ignored; the same notification twice, or a bank SMS for the same money, adds nothing; Kotak out and Jupiter in within 5 minutes become a transfer in either order, but not for a shop, a sorted payee or an ATM withdrawal; a match you undo stays undone; anything that looks like an OTP is dropped wherever it appears in a notification; a notification with no words is ignored; the longer expanded text is used when there is one. *New with sorting:* payments group by payee whatever the spelling; your choice beats the known shops; a spending choice never touches money received; putting a wrong choice right moves only that payee's payments; ordinary names aren't mistaken for shops; one UPI number out of one account and into another is a transfer. *New with budgets:* 80% and 100% are reached exactly there, not a paisa before; each alerts once a month, even if payments are saved at the same moment; older payments never alert and a big import gives one notification; leftovers carry over only when switched on; an alert never shows an amount; updating the old database keeps every row. *New with search:* three months are whole months, also across a new year; one name in different spellings is added together; every word you type must match; an amount is found with or without paise; the days you choose are both included; the columns in a saved file add up to the totals on the screen; commas and quotes in a name don't break the file, a name can't act as a formula, and UPI numbers stay out. |
 | On-device tests (3) | On your phone over USB | The phone's hardware key works; the database file on the phone is really encrypted and the wrong key is refused; an encrypted old database updates without losing a payment. |
 | You, on the phone | Your hands | The final check for every phase: does it look and behave right? |
 
@@ -676,25 +679,40 @@ couldn't read, so they weren't added.
 **Phase 3's "Done when" passed:** every sample passes its test, and a real ₹1 payment showed in Copper within
 5 seconds.
 
-### Phase 4 – UPI notifications and duplicate check (started)
+### Phase 4 – Jupiter notifications and own transfers (done; you confirmed it on your phone)
 
-Goal: each payment appears exactly once, with the merchant's real name from the payment app.
+Goal: money received in Jupiter is noticed, and money you move from Kotak to Jupiter isn't counted as spending.
+
+On 25 December you chose a smaller Phase 4. A payment from a bank account already sends a bank SMS, so Copper no longer
+listens to the six payment apps. The real gap was money received in Jupiter, which sends no SMS.
+
+- **Money received:** when the Jupiter app says "Money Credited", Copper saves it as received in Jupiter. The
+  notification doesn't say who sent it, so "received from" is blank and it waits in "Sort payments".
+- **Your own transfers:** if the same amount left Kotak within 5 minutes, both lines are marked "Transfer" and
+  count as neither spent nor received. You see two lines, one per account, like an ATM withdrawal.
+- **If it matches wrongly** (you pay someone ₹500 and get ₹500 from someone else minutes apart): open each line,
+  turn off "Between my own accounts" and pick a category. It stays that way. Payments to known shops, or to
+  names you've sorted, are never matched.
+- **Until the notification arrives,** the Kotak side counts as spending. If the notification comes late or never,
+  mark it yourself with the same switch.
+- **No doubles:** the same notification twice, or an SMS for the same money, adds nothing. Two separate credits
+  of the same amount within 2 minutes would count as one.
+- **What Copper misses:** payments from UPI Lite or a wallet. Topping one up already counts as spending, so add
+  the payments by hand only if you don't count the top-up.
+- **Only one wording is known so far.** If money arrives in Jupiter and Copper misses it, leave the notification
+  in the shade so its wording can be copied, masked and added.
 
 **Task 1 – the notification listener (checked on your phone).** A new box, `capture/notifications`, and a
-new switch in Settings, **Payment notifications**.
+new switch in Settings, now called **Jupiter notifications**.
 
 - **How access is given:** reading other apps' notifications isn't a pop-up permission. Switching it on in
   Copper opens Android's **Notification access** page, where you turn Copper on. You can turn it off there
   at any time, and Copper's switch then shows off. Switching it off in Copper turns the listener off
   completely, so Android stops passing it anything.
-- **Only six apps:** PhonePe, Google Pay, Paytm, Amazon Pay, BHIM and MobiKwik, matched by their exact
-  Android names. Amazon Pay lives inside the Amazon shopping app, so that app's
-  shopping notifications get through too; task 2's readers will ignore them. Every other app's notification
-  is dropped before its words are even read.
+- **Only chosen apps:** at first the six payment apps, now only Jupiter, matched by its exact Android name. Every
+  other app's notification is dropped before its words are even read.
 - **OTPs:** Android 15 already hides one-time passwords from apps like Copper. On top of that, anything that
   looks like a code is dropped, using the same check the bank SMS reader uses (now shared in `core/model`).
-- **Nothing stored yet:** in task 1 the listener only listens. Task 2 adds the readers for amount, payee and
-  UPI reference, from real notifications you collect, masked first like the SMS samples.
 - **Battery:** Android connects the listener and calls it only when a notification arrives. Copper runs no
   service of its own, sets no timer and never keeps the phone awake.
 - **Checked on 21 December:** the switch opened Android's page, showed on after you allowed it, and turned off
@@ -875,6 +893,9 @@ The full list with reasons is in `docs/DECISIONS.md`.
 | D-090 | "Paid most to" lists people as well as shops, by name. | It shows where the money really goes. |
 | D-091 | Search looks through your payments in the phone's memory and leaves the database alone. | Fast enough, and no risk to your entries. |
 | D-092 | A list can be saved as a CSV file, with a warning each time. | Useful in Excel, but the file isn't locked, and you should know that before saving. |
+| D-093 | Copper reads only the Jupiter app's notifications, not the payment apps'. | Bank SMS already covers payments from a bank account; money into Jupiter was the gap. |
+| D-094 | The same amount out of Kotak and into Jupiter within 5 minutes is your own transfer. | The notification has no reference number or name, so time and amount are all there is. You can undo it. |
+| D-095 | The same money seen twice is saved once. | Apps can show a notification again, and an SMS may follow. |
 
 ---
 
@@ -915,7 +936,7 @@ are still useful as a check that the build works.
 | 1 – Core ledger and security | **Done, tagged `phase-1`.** All six tasks work on your phone, and entries survive closing and reopening Copper |
 | 2 – Cash widget | **Done, tagged `phase-2`.** All three tasks work on your phone, and "button, amount, ✓" takes 3 taps with Home updating at once |
 | 3 – Bank SMS capture | **Done, tagged `phase-3`**. All five tasks work on your phone, and a real ₹1 payment showed within 5 seconds |
-| 4 – UPI notifications and duplicate check | **Started, now paused.** Task 1 (the notification listener) works on your phone |
+| 4 – Jupiter notifications and own transfers | **Done, tagged `phase-4`.** Made smaller; you confirmed it on your phone |
 | 5 – Categorisation | **Started early:** sorting by payee and known shops is on your phone, and you said the amounts look right |
 | 6 – Insights and search | **Done, tagged `phase-6`:** spending by category, "Paid most to", 3 months, search, and saving a list as a file. You confirmed it on your phone |
 | 7 – Budgets and alerts | **Done, tagged `phase-7`.** You confirmed the 80% alert on your phone |

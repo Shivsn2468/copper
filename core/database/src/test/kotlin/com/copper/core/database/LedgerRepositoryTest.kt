@@ -258,4 +258,35 @@ class LedgerRepositoryTest {
         assertEquals(DefaultCategory.GIFTS.id, repository.get(one)!!.categoryId)
         assertNull(repository.get(two)!!.categoryId)
     }
+
+    private suspend fun entries() = repository.observeTransactions(december).first()
+
+    private fun notified() =
+        fromBank(null, Direction.CREDIT, DefaultAccount.JUPITER).copy(source = TransactionSource.NOTIFICATION)
+
+    @Test
+    fun `Kotak out and Jupiter in become a transfer as they are added, in either order`() = runTest {
+        repository.addAll(listOf(fromBank("Someone", upi = "412345678901")))
+        repository.addAll(listOf(notified()))
+        assertEquals(listOf(true, true), entries().map { it.isTransfer })
+        entries().forEach { repository.delete(it.id) }
+
+        repository.addAll(listOf(notified()))
+        repository.addAll(listOf(fromBank("Someone", upi = "412345678901")))
+        assertEquals(listOf(true, true), entries().map { it.isTransfer })
+        assertEquals(0, entries().count { it.countsInTotals })
+    }
+
+    @Test
+    fun `a match you undo stays undone, and a shop payment is never matched`() = runTest {
+        repository.addAll(listOf(fromBank("Someone", upi = "412345678901"), notified()))
+        entries().forEach { repository.save(it.copy(isTransfer = false)) }
+        repository.sortUnsorted()
+        repository.addAll(listOf(fromBank("Someone else", paise = 70_00)))
+        assertEquals(3, entries().count { it.countsInTotals })
+        entries().forEach { repository.delete(it.id) }
+
+        repository.addAll(listOf(fromBank("SWIGGY", upi = "412345678901"), notified()))
+        assertEquals(2, entries().count { it.countsInTotals })
+    }
 }
