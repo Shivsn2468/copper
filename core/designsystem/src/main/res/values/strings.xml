@@ -28,6 +28,10 @@
     <string name="category_unsorted">Not sorted yet</string>
     <!-- A move of your own money, such as an ATM withdrawal or a cash count: no category needed. -->
     <string name="category_transfer">Transfer</string>
+    <!-- Money lent to, borrowed from or paid back by these people, e.g. "With Asha" -->
+    <string name="category_loan">With %1$s</string>
+    <!-- A split bill: its category and the part that is yours, e.g. "Food and dining, your share ₹300" -->
+    <string name="category_your_share">%1$s, your share %2$s</string>
     <!-- Category · account · time, e.g. "Groceries · Cash · 9:30 am" -->
     <string name="transaction_row_detail">%1$s · %2$s · %3$s</string>
 </resources>

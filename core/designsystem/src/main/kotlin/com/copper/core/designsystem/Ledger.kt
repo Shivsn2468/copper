@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -88,17 +89,21 @@ fun TransactionRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // A transfer (an ATM withdrawal or a cash count) needs no category, so it isn't "not sorted".
-    val categoryLabel = if (category == null && transaction.isTransfer) {
-        stringResource(R.string.category_transfer)
-    } else {
-        categoryName(category)
+    val loan = transaction.loan
+    // Lent, borrowed or paid back: a category it may have had doesn't count while it is marked.
+    val isLoan = loan != null && !transaction.countsInTotals
+    val categoryLabel = when {
+        isLoan -> stringResource(R.string.category_loan, loan!!.people)
+        // A transfer (an ATM withdrawal or a cash count) needs no category, so it isn't "not sorted".
+        category == null && transaction.isTransfer -> stringResource(R.string.category_transfer)
+        loan != null && loan.amount > Money.ZERO -> stringResource(R.string.category_your_share, categoryName(category), transaction.counted.format())
+        else -> categoryName(category)
     }
     val title = transaction.merchant ?: transaction.note ?: categoryLabel
     val time = TIME.format(transaction.occurredAt.atZone(zone))
     ListItem(
         modifier = modifier.clickable(onClick = onClick),
-        leadingContent = { CategoryIcon(category) },
+        leadingContent = { if (isLoan) NeutralIcon(Icons.Rounded.Handshake, Modifier) else CategoryIcon(category) },
         supportingContent = {
             Text(
                 text = stringResource(R.string.transaction_row_detail, categoryLabel, accountName, time),

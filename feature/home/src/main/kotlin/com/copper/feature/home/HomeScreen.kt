@@ -84,6 +84,7 @@ internal fun HomeRoute(navigator: AppNavigator, viewModel: HomeViewModel = hiltV
                 onSpending = { navigator.open(SharedRoutes.SPENDING) },
                 onBudgets = { navigator.open(SharedRoutes.BUDGETS) },
                 onBills = { navigator.open(SharedRoutes.BILLS) },
+                onLending = { navigator.open(SharedRoutes.LENDING) },
             )
         }
         FloatingActionButton(
@@ -107,6 +108,7 @@ internal fun HomeScreen(
     onSpending: () -> Unit,
     onBudgets: () -> Unit,
     onBills: () -> Unit,
+    onLending: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -135,6 +137,13 @@ internal fun HomeScreen(
         if (state.showBillsLink) {
             item(key = "bills") {
                 LinkCard(billsText(state), MaterialTheme.colorScheme.surfaceContainerHigh, onBills)
+            }
+        }
+
+        state.lending?.let { lending ->
+            item(key = "lending") {
+                val container = if (lending.toAnswer > 0) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+                LinkCard(stringResource(R.string.home_lending), container, onLending, lendingDetail(lending))
             }
         }
 
@@ -220,9 +229,18 @@ private fun billsText(state: HomeState): String {
     return stringResource(if (late) R.string.home_bills_late else R.string.home_bills_next, next.bill.name, DAY.format(next.nextDue))
 }
 
-/** A line that opens another screen: payments to sort (the list below is only right once they are), budgets or bills. */
+/** A question comes first; otherwise both totals, or nothing when all is settled. */
 @Composable
-private fun LinkCard(text: String, container: Color, onClick: () -> Unit) {
+private fun lendingDetail(lending: LendingSummary): String? {
+    if (lending.toAnswer > 0) return pluralStringResource(R.plurals.home_lending_answer, lending.toAnswer, lending.toAnswer)
+    val owed = lending.owedToYou.takeIf { it > Money.ZERO }?.let { stringResource(R.string.home_lending_owed, it.format()) }
+    val owing = lending.youOwe.takeIf { it > Money.ZERO }?.let { stringResource(R.string.home_lending_owing, it.format()) }
+    return listOfNotNull(owed, owing).joinToString("\n").ifEmpty { null }
+}
+
+/** A line that opens another screen: payments to sort (the list below is only right once they are), budgets, bills or people. */
+@Composable
+private fun LinkCard(text: String, container: Color, onClick: () -> Unit, detail: String? = null) {
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = container),
@@ -236,11 +254,10 @@ private fun LinkCard(text: String, container: Color, onClick: () -> Unit) {
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-            )
+            Column(Modifier.weight(1f)) {
+                Text(text = text, style = MaterialTheme.typography.titleMedium)
+                if (detail != null) Text(text = detail, style = MaterialTheme.typography.bodyMedium)
+            }
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
         }
     }
@@ -339,6 +356,7 @@ private val previewState = run {
         showBudgetsLink = true,
         showBillsLink = true,
         nextBill = BillStatus(Bill(1, "Rent", Money(10_000_00), from = YearMonth.of(2027, 1), dueDay = 5), YearMonth.of(2027, 1), null),
+        lending = LendingSummary(owedToYou = Money(1_200_00), youOwe = Money(250_00), toAnswer = 0),
         today = LocalDate.of(2026, 12, 21),
     )
 }
@@ -346,11 +364,11 @@ private val previewState = run {
 @Preview(heightDp = 900)
 @Composable
 private fun HomeLight() = CopperTheme(darkTheme = false) {
-    Surface { HomeScreen(previewState, ZoneId.of("Asia/Kolkata"), {}, {}, {}, {}, {}, {}) }
+    Surface { HomeScreen(previewState, ZoneId.of("Asia/Kolkata"), {}, {}, {}, {}, {}, {}, {}) }
 }
 
 @Preview(heightDp = 900)
 @Composable
 private fun HomeDark() = CopperTheme(darkTheme = true) {
-    Surface { HomeScreen(previewState, ZoneId.of("Asia/Kolkata"), {}, {}, {}, {}, {}, {}) }
+    Surface { HomeScreen(previewState, ZoneId.of("Asia/Kolkata"), {}, {}, {}, {}, {}, {}, {}) }
 }

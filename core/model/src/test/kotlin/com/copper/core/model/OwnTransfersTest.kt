@@ -56,6 +56,12 @@ class OwnTransfersTest {
     }
 
     @Test
+    fun `a payment marked with a person is never your own transfer`() {
+        assertEquals(emptySet<Long>(), match(out(1).copy(loan = Loan(Money(500_00), "Asha")), into(2)))
+        assertEquals(emptySet<Long>(), match(out(1), into(2).copy(loan = Loan(Money(500_00), "Asha"))))
+    }
+
+    @Test
     fun `an ATM withdrawal is never the other half`() {
         assertEquals(emptySet<Long>(), match(out(1).copy(isTransfer = true, upiReference = null), into(2)))
     }

@@ -21,6 +21,11 @@
     <string name="editor_category">Category</string>
     <string name="editor_transfer">Between my own accounts</string>
     <string name="editor_transfer_detail">Not counted as spent or received</string>
+    <string name="editor_loan">Lent, borrowed or split</string>
+    <!-- One or more names, e.g. "With Asha, Ravi" -->
+    <string name="editor_loan_with">With %1$s</string>
+    <string name="editor_loan_counted">Counts in your totals: %1$s</string>
+    <string name="editor_loan_change">Change</string>
     <string name="editor_all_title_to">Put all payments to %1$s in %2$s?</string>
     <string name="editor_all_title_from">Put everything received from %1$s in %2$s?</string>
     <string name="editor_all_title_own">Is %1$s always your own account?</string>

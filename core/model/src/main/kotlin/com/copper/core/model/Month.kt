@@ -22,7 +22,7 @@ data class MonthRange(val start: Instant, val endExclusive: Instant) {
     }
 }
 
-/** Spent and received in a set of transactions; transfers and ignored ones are left out. */
+/** Spent and received in a set of transactions; transfers, ignored ones and money lent or borrowed are left out. */
 data class Totals(val spent: Money, val received: Money)
 
 fun Iterable<Transaction>.totals(): Totals {
@@ -31,8 +31,8 @@ fun Iterable<Transaction>.totals(): Totals {
     for (t in this) {
         if (!t.countsInTotals) continue
         when (t.direction) {
-            Direction.DEBIT -> spent += t.amount
-            Direction.CREDIT -> received += t.amount
+            Direction.DEBIT -> spent += t.counted
+            Direction.CREDIT -> received += t.counted
         }
     }
     return Totals(spent, received)

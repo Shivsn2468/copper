@@ -1,10 +1,9 @@
-# Memory — last updated 2026-12-25 (Phase 8 done, merged into main)
+# Memory — last updated 2026-12-25 (Phase 9 done, merged into main)
 ## Current phase and task
-Phase 8 (subscriptions and bills, D-096–D-102) is done: the owner accepted it after a reminder came by itself on the phone. Tagged `phase-8`.
-Phases 0–4 and 6–8 are done and merged into `main` on the laptop. Phase 4 was made smaller with the owner's OK
+Phase 9 (lend and borrow, D-103–D-108) is done: the owner confirmed it on the phone. Tagged `phase-9`.
+Phases 0–4 and 6–9 are done and merged into `main` on the laptop. Phase 4 was made smaller with the owner's OK
 (D-093–D-095) and is done: confirmed by the owner on the phone, tagged `phase-4`.
 Part of Phase 5 is built and confirmed: sorting (D-073–D-077), "Add older payments" (D-078), "Spending by category" (D-079, D-081).
-
 ## Working now
 - Tools: Git 2.56, GitHub CLI 2.108, Android Studio 2026.2.3 (JDK 25 in `C:\Program Files\Android\Android Studio\jbr`).
   Android SDK in `C:\Android\Sdk`; `adb` is `C:\Android\Sdk\platform-tools\adb.exe`.
@@ -14,11 +13,16 @@ Part of Phase 5 is built and confirmed: sorting (D-073–D-077), "Add older paym
   compileSdk 37.2, min/target 35.
 - Modules: `app`, `core/model`, `core/designsystem`, `core/feature`, `core/settings`, `core/security`,
   `core/database`, `feature/home`, `feature/transactions`, `feature/settings`, `feature/widget`, `capture/sms`,
-  `capture/notifications`, `feature/sorting`, `feature/insights`, `feature/budgets`, `feature/bills`, `feature/search`.
+  `capture/notifications`, `feature/sorting`, `feature/insights`, `feature/budgets`, `feature/bills`, `feature/lending`, `feature/search`.
 - `feature/bills` (id `bills`, route `SharedRoutes.BILLS`, editor `bills/edit?id=`, needs POST_NOTIFICATIONS): pure `RepeatFinder.find`,
   `BillMatching` (`matches`, `questions`, `choices`), `remindersDue`, `BillForm`, `firstMonth`; `BillKeeper` (mutex; `ledgerChanged`,
   `checkReminders`, `save`, `confirm`, `markPaid`…), `BillNotifications` (`ReminderSender`), `BillsViewModel` shared by both screens.
   `core/model/Bill.kt`: `Bill` (`dueIn`, `monthFor`, 10 days early), `BillMonth`, `Bill.status`. `BillRepository` (`records`, `markPaid`, `markUnpaid`).
+- `feature/lending` (id `lending`, routes `SharedRoutes.LENDING`, `lending/person?id=`, `SharedRoutes.lendingMark(payment, person)`): `MarkForm`
+  and `paymentsToPick` (pure), `LendingKeeper` (`change { }` for every change, `checkReminders`), `LendingNotifications` (no name, no amount),
+  `LendingViewModel` (people + person), `MarkViewModel`. `core/model/Debts.kt` (pure: `balance`, `suggested`, `parts`, `questions`…).
+  Marks live in `debts`, never in `transactions`; queries fill `Transaction.loan`, so sums must use `Transaction.counted`, not `amount`.
+  `LendingRepository` (`observe`, `observeQuestions`, `mark`, `addMarked`…). The editor's "Lent, borrowed or split" saves, then opens the mark screen.
 - Daily job: `app/DailyCheck.kt` `DailyCheckSchedule` (`DailyChecks`; unique work `daily_check`, 9:00, KEEP on `refresh`, UPDATE after a
   run). Features: `needsDailyCheck`, `onDailyCheck`. Hilt entry-point method names must differ between features (`billKeeper()`).
 - `feature/budgets` (id `budgets`, route `SharedRoutes.BUDGETS`, needs POST_NOTIFICATIONS): `BudgetSums.kt` (pure:
@@ -76,18 +80,15 @@ Part of Phase 5 is built and confirmed: sorting (D-073–D-077), "Add older paym
   `smsReadUpTo` / `setSmsReadUpTo` (only moves forward).
 - `core/security`: database key (`AesGcmKeyWrapper`, `AndroidKeystore`, `DatabasePassphrase`); app lock
   (`AppLockPolicy`, `AppLockController`, `rememberDeviceCheck`, `deviceCheckAvailability`).
-- `core/database`: `CopperDatabase` v3 (`Migrations.kt`, tests build v1 and v2 from `schemas/…` with `OldVersion`), `openEncrypted()`, seeding on open, Hilt `DatabaseModule`.
+- `core/database`: `CopperDatabase` v4 (`Migrations.kt`, tests build v1 to v3 from `schemas/…` with `OldVersion`), `openEncrypted()`, seeding on open, Hilt `DatabaseModule`.
   `LedgerRepository(dagger.Lazy<CopperDatabase>, Set<LedgerListener>)` runs everything on `Dispatchers.IO`
   (D-033); `observeTransactionsBetween(start, end)`, `observeAccountTransactions(accountId)`, `transactionsBetween` (one-shot), `addAll` (one notify); calls each `LedgerListener` after a save or real delete (D-041).
 - `app`: `MainActivity` (lock overlay; reads `AppLinks` extras in onCreate/onNewIntent → `NewEntryRequest`),
   `CopperApp` with `ShellNavigator`; tabs = features with a `startRoute`; bar hidden off tab roots.
   `featureRegistry` = Home, Transactions, Settings, CashWidget, BankSms, PaymentNotifications; `FeatureCatalogModule` provides `FeatureCatalog`.
   `MainActivity.onStart` calls `onAppOpened` on switched-on features with `hasAccess`.
-- `feature/home`: `HomeViewModel` + `HomeScreen`: month totals, "Cash in hand" (hidden when the cash widget is off; uses
-  `core/settings`), top 5 categories with bars, last 5, + button.
-- `feature/transactions`: month list grouped by day (`TransactionsViewModel`, prev/next month, no future
-  months), editor (`EditorViewModel`, `EditorScreen`, `TransactionForm`): amount, spent/received, account
-  and category chips, date and time pickers, paid to / received from, note, save, delete with confirmation.
+- `feature/home`: month totals, "Cash in hand" (hidden with the cash widget off), link cards, top 5 categories, last 5, + button.
+- `feature/transactions`: month list by day, editor (`EditorViewModel`, `EditorScreen`, `TransactionForm`), save, delete with confirmation.
 - `feature/settings`: App lock switch (check before turning on), "Lock again after", "Features" switches; a feature
   with `requiredPermissions` shows off until granted, asks on switch-on, "Open Android settings" if refused;
   one with `specialAccess` is stored on, `onSwitched`, then Android's page opens; shows on once granted (D-069);
@@ -103,20 +104,19 @@ Part of Phase 5 is built and confirmed: sorting (D-073–D-077), "Add older paym
   plus WorkManager's `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE` (D-040),
   plus `RECEIVE_SMS`, `READ_SMS` from `capture/sms` (adb install → RESTRICTION_INSTALLER_EXEMPT).
   `PaymentNotificationListener` service (BIND_NOTIFICATION_LISTENER_SERVICE). No FLAG_SECURE (screenshots allowed).
-- `gradlew test assembleDebug` passes: 280 unit tests. On-device tests (`connectedDebugAndroidTest`): 4 pass.
+- `gradlew test assembleDebug` passes: 332 unit tests. On-device tests (`connectedDebugAndroidTest`): 4 pass.
 - One GitHub repo (D-088, GUARDRAILS 10): `public` = https://github.com/Shivsn2468/copper, only via `tools/privacy/publish.sh`, when
   the owner asks. Never push a branch to it. History, branches and tags are on the laptop only. Actions build on every push (JDK 25).
 - The phone's Copper is installed from this laptop (debug key in `%USERPROFILE%\.android`); GitHub APKs
   can't update it (D-031).
 - Driving the phone: tap by text via `uiautomator dump` + `adb shell input tap`. The phone's own screen
   lock must be unlocked by the owner; never enter their PIN.
-- `docs/EXPLAINER.md` is the owner's plain-English guide; update it every session (CLAUDE.md rule).
-
 ## Half-done
-- None in progress. Not seen on the phone yet: a real payment ticking a bill, a suggestion added or dismissed.
+- None in progress. The safety copy from before Phase 9 (`files/safety-before-phase9` in Copper's private storage) is still on the phone;
+  ask the owner before deleting it.
+- Not seen on the phone yet: a real payment ticking a bill, a real SMS repayment, a lending reminder coming by itself.
 - To test the daily job: a temporary build whose `refresh()` plans now + 2 minutes (UPDATE); WorkManager won't run it early, and keeps
   15 minutes between runs. Afterwards put the normal APK back.
-- Sample notes:
 - `samples/kotak.txt` (32) and `samples/jupiter.txt` (25), masked (amounts too), committed. Raw copy: `samples/raw/all.txt` (no OTPs) + key `samples/raw/mask-key.txt`, git-ignored, never
   commit. Re-run (Git Bash, repo root): `bash tools/samples/pull-sms.sh`, then
   `gawk -f tools/samples/classify.awk -f tools/samples/mask.awk samples/raw/all.txt` and `python tools/samples/fake_dates.py` (D-056, D-057).
@@ -128,15 +128,14 @@ Part of Phase 5 is built and confirmed: sorting (D-073–D-077), "Add older paym
 - `samples/notifications.txt`: one Jupiter credit, masked. Wanted: money from another person, refund, interest, bank transfer.
   `bash tools/samples/pull-notifications.sh` (only what is in the shade now), then
   `gawk -f tools/samples/mask-notifications.awk samples/raw/notifications.txt`, then `python tools/samples/fake_dates.py`.
-
 ## Known bugs: none known.
 ## Next step
-Phase 9 (lend and borrow) in a new session, on a new branch from `main`. Ask whether to publish. Budgets' carry-over shows after a month ends.
+Phase 10 (backup) in a new session, on a new branch from `main`. Ask whether to publish. Budgets' carry-over shows after a month ends.
 UPI Lite and wallet top-ups count as spending (D-075); their payments aren't seen. Never commit `samples/raw/` or the
 untracked "Personal expense tracker app plan.md".
-
 ## Later (ideas, not now)
 - `material-icons-extended` makes the debug APK about 63 MB; R8 in release builds strips unused icons.
+- Lending: a balance from before Copper, without a payment. A share set off against what they owe you isn't counted as spending (D-104).
 - Bills that renew every 28 days (many phone recharges): only monthly and yearly exist, so their date drifts.
 - `FeatureEntry` still needs home cards. Switching off a tab feature isn't supported yet (shared editor route).
 - Custom categories must get ids from 1000 up explicitly (the categories table has no auto-increment).

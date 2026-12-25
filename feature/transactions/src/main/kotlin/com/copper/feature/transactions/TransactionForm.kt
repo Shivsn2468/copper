@@ -4,6 +4,7 @@ import com.copper.core.model.Category
 import com.copper.core.model.categoryKind
 import com.copper.core.model.DefaultAccount
 import com.copper.core.model.Direction
+import com.copper.core.model.Loan
 import com.copper.core.model.Money
 import com.copper.core.model.Rule
 import com.copper.core.model.Transaction
@@ -40,6 +41,12 @@ internal data class TransactionForm(
     val amount: Money? get() = Money.parse(amountText)
 
     val isNew: Boolean get() = original == null
+
+    /** What is marked as lent, borrowed or split; the lending screens change it, not this one. */
+    val loan: Loan? get() = original?.loan
+
+    /** Money that is all lent or borrowed needs no category. */
+    val needsCategory: Boolean get() = !isTransfer && (loan == null || original?.countsInTotals == true)
 
     /** Switching between spent and received drops a category of the wrong kind. */
     fun withDirection(newDirection: Direction, categories: List<Category>): TransactionForm {

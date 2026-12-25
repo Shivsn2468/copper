@@ -8,7 +8,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 @Database(
-    version = 3,
+    version = 4,
     exportSchema = true,
     entities = [
         AccountEntity::class,
@@ -21,6 +21,10 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
         BillEntity::class,
         BillMonthEntity::class,
         BillRejectionEntity::class,
+        DebtEntity::class,
+        PersonSettingsEntity::class,
+        PersonPayeeEntity::class,
+        LoanRejectionEntity::class,
         DismissedRepeatEntity::class,
     ],
 )
@@ -31,6 +35,7 @@ abstract class CopperDatabase : RoomDatabase() {
     abstract fun ruleDao(): RuleDao
     abstract fun budgetDao(): BudgetDao
     abstract fun billDao(): BillDao
+    abstract fun lendingDao(): LendingDao
 
     companion object {
         const val FILE_NAME = "copper.db"

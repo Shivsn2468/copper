@@ -55,7 +55,7 @@ class EncryptedDatabaseTest {
 
         CopperDatabase.openEncrypted(context, passphrase.copyOf(), name).let { db ->
             val rows = db.transactionDao().observeBetween(0, Long.MAX_VALUE).first()
-            assertEquals(marker, rows.single().note)
+            assertEquals(marker, rows.single().transaction.note)
             db.close()
         }
 

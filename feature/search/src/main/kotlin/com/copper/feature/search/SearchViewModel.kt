@@ -119,6 +119,7 @@ internal class SearchViewModel @Inject constructor(
         words = CsvWords(
             header = appContext.resources.getStringArray(R.array.search_file_columns).toList(),
             transfer = appContext.getString(DesignR.string.category_transfer),
+            loan = appContext.getString(R.string.search_file_loan),
             unsorted = appContext.getString(DesignR.string.category_unsorted),
         ),
         categoryNames = chosen.categories.associate { it.id to nameOf(it) },

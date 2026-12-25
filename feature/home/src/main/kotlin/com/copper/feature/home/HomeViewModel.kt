@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.copper.core.database.BillRepository
 import com.copper.core.database.LedgerRepository
+import com.copper.core.database.LendingRepository
 import com.copper.core.feature.FeatureCatalog
 import com.copper.core.feature.FeatureIds
 import com.copper.core.feature.hasAccess
@@ -59,8 +60,13 @@ internal data class HomeState(
     val showBillsLink: Boolean = false,
     /** The bill to pay next; null with no bills, or none open. */
     val nextBill: BillStatus? = null,
+    /** Who owes whom, in total; null while lending is switched off. */
+    val lending: LendingSummary? = null,
     val today: LocalDate = LocalDate.now(),
 )
+
+/** [toAnswer] counts payments that look like someone settling up. */
+internal data class LendingSummary(val owedToYou: Money, val youOwe: Money, val toAnswer: Int)
 
 private data class Links(val toSort: Int, val spending: Boolean, val budgets: Boolean, val bills: Boolean, val nextBill: BillStatus?)
 
@@ -68,6 +74,7 @@ private data class Links(val toSort: Int, val spending: Boolean, val budgets: Bo
 internal class HomeViewModel @Inject constructor(
     repository: LedgerRepository,
     bills: BillRepository,
+    lending: LendingRepository,
     settings: SettingsRepository,
     private val catalog: FeatureCatalog,
     @param:ApplicationContext private val appContext: Context,
@@ -119,14 +126,30 @@ internal class HomeViewModel @Inject constructor(
             )
         }.distinctUntilChanged()
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val lendingSummary: Flow<LendingSummary?> =
+        settings.switchedOffFeatures
+            .map { FeatureIds.LENDING in it }
+            .distinctUntilChanged()
+            .flatMapLatest { off ->
+                if (off) {
+                    flowOf(null)
+                } else {
+                    combine(lending.observe(), lending.observeQuestions()) { records, questions ->
+                        val (owed, owing) = records.totals()
+                        LendingSummary(owed, owing, questions.size)
+                    }
+                }
+            }.distinctUntilChanged()
+
     /** Null until the first read from the database. */
     val state: StateFlow<HomeState?> = combine(
         repository.observeTransactions(MonthRange.of(month, zone)),
         repository.observeAccounts(),
         repository.observeCategories(),
         cashInHand,
-        links,
-    ) { items, accounts, categories, cash, links ->
+        combine(links, lendingSummary, ::Pair),
+    ) { items, accounts, categories, cash, (links, lending) ->
         HomeState(
             month = month,
             totals = items.totals(),
@@ -140,6 +163,7 @@ internal class HomeViewModel @Inject constructor(
             showBudgetsLink = links.budgets,
             showBillsLink = links.bills,
             nextBill = links.nextBill,
+            lending = lending,
             today = LocalDate.now(zone),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

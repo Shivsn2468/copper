@@ -3,6 +3,7 @@ package com.copper.feature.search
 import com.copper.core.model.DefaultAccount
 import com.copper.core.model.DefaultCategory
 import com.copper.core.model.Direction
+import com.copper.core.model.Loan
 import com.copper.core.model.Money
 import com.copper.core.model.Transaction
 import org.junit.Assert.assertEquals
@@ -121,6 +122,17 @@ class SearchFiltersTest {
         )
         assertEquals(listOf(1L), items.found(SearchFilters(direction = Direction.DEBIT)))
         assertEquals(listOf(2L), items.found(SearchFilters(direction = Direction.CREDIT)))
+    }
+
+    @Test
+    fun `money lent is found by the person's name and isn't in a category or waiting for one`() {
+        val items = listOf(
+            entry(1).copy(loan = Loan(entry(1).amount, "Asha")),
+            entry(2, category = null).copy(loan = Loan(entry(2).amount, "Asha")),
+            entry(3).copy(loan = Loan(Money(1), "Asha")),
+        )
+        assertEquals(listOf(1L, 2L, 3L), items.found(SearchFilters("asha")).sorted())
+        assertEquals(listOf(3L), items.found(SearchFilters(categories = setOf(DefaultCategory.FOOD.id, null))))
     }
 
     @Test

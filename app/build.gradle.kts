@@ -47,6 +47,7 @@ dependencies {
     implementation(project(":feature:insights"))
     implementation(project(":feature:budgets"))
     implementation(project(":feature:bills"))
+    implementation(project(":feature:lending"))
     implementation(project(":feature:search"))
 
     implementation(libs.androidx.activity.compose)

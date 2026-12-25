@@ -1,7 +1,7 @@
 # Copper, explained
 
 *A plain-English guide to the app we are building, for someone making an app for the first time.
-Claude Code updates it at the end of every session. Last updated: 25 December 2026 (Phase 8: subscriptions and bills).*
+Claude Code updates it at the end of every session. Last updated: 25 December 2026 (Phase 9: lend and borrow).*
 
 ---
 
@@ -13,7 +13,8 @@ Copper is a money tracker that runs only on your phone. When it is finished it w
 - notice money received in Jupiter from the Jupiter app's notification, because the bank sends no SMS for it,
 - let you log cash spending from a home-screen widget in two taps,
 - sort everything into categories (Food, Rent, Fuel, …) and show you where your money went,
-- remind you before a subscription or bill is due.
+- remind you before a subscription or bill is due,
+- keep track of what friends owe you and what you owe them.
 
 It has **no internet access at all**, so your data can never leave the phone unless you export it yourself.
 
@@ -105,6 +106,7 @@ below it, never the ones beside it. That keeps each feature removable without br
  feature/insights       adds up spending by category and by who you paid
  feature/budgets        monthly limits, and an alert when one is nearly used up
  feature/bills          finds subscriptions, keeps your bills, and reminds you before each one
+ feature/lending        who owes whom: loans, split bills and settling up
  feature/search         finds payments, and saves a list as a file
  capture/sms            reads bank SMS and says what each one means
  capture/notifications  reads "money received" from the Jupiter app's notification (Phase 4)
@@ -165,7 +167,7 @@ You never need to edit these by hand, but here is what they are when you see the
 | `AndroidManifest.xml` | The app's ID card for Android: its name, icon, the screen to open first, and what it may do. It **removes** internet permission, switches off Android's cloud backup, and asks for permission to use the fingerprint prompt. (Since Phase 2, the widget's helper library adds four quiet permissions of its own; see D-040. Since Phase 3, `capture/sms` adds reading and receiving SMS, asked for only when you switch on Bank SMS.) |
 | `CopperApplication.kt` | The very first thing that starts when Copper opens; it switches Hilt on. |
 | `MainActivity.kt` | The window the app lives in. It applies Copper's theme, shows the app, and tells the app lock when you leave and come back. While locked, it puts the lock screen on top. When a widget button opens Copper, it notices which category was tapped and asks for the add screen. |
-| `DailyCheck.kt` | Copper's one **daily job**. Android starts it at about 9 in the morning; it asks each feature that needs it to look at its dates (only Bills so far), plans the next morning, and ends. With no bills there is no job. |
+| `DailyCheck.kt` | Copper's one **daily job**. Android starts it at about 9 in the morning; it asks each feature that needs it to look at its dates (Bills, and Lend and borrow), plans the next morning, and ends. With no bills and no loan reminders there is no job. |
 | `LockScreen.kt` | The "Copper is locked" screen with the Unlock button. It asks for your fingerprint as soon as it appears. |
 | `res/xml/data_extraction_rules.xml` | Tells Android to copy **nothing** of Copper's when backing up or moving to a new phone. |
 | `CopperApp.kt` | The frame around every screen: the bottom bar (Home, Transactions, Settings) and moving between screens. It builds itself from the feature list (features without a screen, like the widget, get no tab), and it carries out "open the editor" when Home or the widget asks, because features never call each other directly. |
@@ -186,7 +188,8 @@ Plain Kotlin with no Android in it, so it's quick to test.
 | `Account.kt` | Where money sits. Starts with Kotak, Jupiter and Cash. |
 | `Category.kt` | The 18 spending and 5 income categories from the plan, plus "Family and friends" for money sent and for money received, each with a fixed number. |
 | `Rule.kt` | How automatic sorting will work in Phase 5, e.g. "Swiggy → Food". |
-| `Person.kt` | Someone you lend to or borrow from (Phase 9). |
+| `Person.kt` | Someone you lend to or borrow from: a name you typed, and the day to remind you, if any. |
+| `Debts.kt` | The sums behind "Lend and borrow": what someone owes, fair shares of a bill, and which new payment looks like someone settling up. Plain logic, tested. |
 | `Month.kt` | What "this month" means (1st to the last day, Indian time), and how to add up spent and received. |
 | `Bill.kt` | A bill: its name, amount, due day, monthly or yearly, and how early to remind you. Also works out due dates (the 31st in a short month) and which one a payment belongs to. |
 | `Budget.kt` | A monthly limit: for which category (or all spending), from which month, how much, and whether leftovers carry over. |
@@ -234,25 +237,26 @@ Plain Kotlin with no Android in it, so it's quick to test.
 
 | File | What it does |
 | --- | --- |
-| `Entities.kt` | The layout of each table (drawer): accounts, categories, transactions, rules, people, budgets, the budget alerts already given, bills, what happened to each bill in each month, payments you said weren't for a bill, and names you dismissed. |
+| `Entities.kt` | The layout of each table (drawer): accounts, categories, transactions, rules, people, budgets, the budget alerts already given, bills, what happened to each bill in each month, payments you said weren't for a bill, and names you dismissed. New in Phase 9: who each loan is with, reminders to settle up, names linked to a person, and payments you said weren't a repayment. |
 | `Daos.kt` | The questions we can ask the cabinet, e.g. "all transactions in this month, newest first", or "every entry ever on the Cash account" (for cash in hand). |
 | `CopperDatabase.kt` | Opens the cabinet with SQLCipher's lock. |
-| `Migrations.kt` | The steps that update an older database without losing anything. The first one adds the two budget tables, the second one the four bill tables. |
+| `Migrations.kt` | The steps that update an older database without losing anything. The first one adds the two budget tables, the second one the four bill tables, the third one the four lending tables. |
 | `BudgetRepository.kt` | The front desk for budgets: reads and changes limits, and remembers which alerts you already got. It never touches payments. |
 | `BillRepository.kt` | The front desk for bills: adds, changes and removes them, and notes which are paid. It never touches payments. |
+| `LendingRepository.kt` | The front desk for loans: people, what is marked with them, and taking a mark off again. |
 | `Seeding.kt` | Puts the default accounts and categories in on first open, and adds any missing ones later. |
 | `Mapping.kt` | Translates between how data is stored and how the rest of the app uses it. |
 | `LedgerRepository.kt` | The one front desk every feature uses to read or change your transactions. After every save or delete it rings a bell for anyone listening (see the next line). |
 | `LedgerListener.kt` | The "bell": anything outside the app's screens, like the widget, can sign up to hear "the ledger just changed" and refresh itself. This is how Copper updates without checking on a timer. |
 | `DatabaseModule.kt` | Tells Hilt how to unlock and open the database when something asks for it. |
-| `schemas/.../1.json` to `3.json` | Snapshots of each version of the table layout, kept so changes can be tested safely. Version 2 added budgets, version 3 bills. |
+| `schemas/.../1.json` to `4.json` | Snapshots of each version of the table layout, kept so changes can be tested safely. Version 2 added budgets, version 3 bills, version 4 lending. |
 | `src/sharedTest/OldVersion.kt` | Builds a database of any older version for the tests, on the laptop and on the phone. |
 
 ### `feature/home` – the Home screen
 
 | File | What it does |
 | --- | --- |
-| `HomeScreen.kt` | Draws Home: this month's spent and received, your **Cash in hand** (only while the cash widget is on), "Where it went" (your top 5 spending categories with bars), a "Budgets" card and a "Bills" card with the next due date (while those are on), your last 5 entries, and the + button. |
+| `HomeScreen.kt` | Draws Home: this month's spent and received, your **Cash in hand** (only while the cash widget is on), "Where it went" (your top 5 spending categories with bars), a "Budgets" card, a "Bills" card with the next due date and a "Lend and borrow" card with what is owed (while those are on), your last 5 entries, and the + button. |
 | `HomeViewModel.kt` | The helper behind Home: reads this month's entries and works out the totals, and adds up your cash in hand. It reads the settings to see whether the cash widget is switched on. |
 | `HomeFeature.kt` | Plugs Home into the app. |
 | `res/values/strings.xml` | Home's text. |
@@ -263,7 +267,7 @@ Plain Kotlin with no Android in it, so it's quick to test.
 | --- | --- |
 | `TransactionsScreen.kt` | The Transactions tab: one month at a time (arrows to move), its totals, and every entry grouped by day. The magnifying glass opens search. |
 | `TransactionsViewModel.kt` | The helper behind it: which month you're looking at, and its entries. |
-| `EditorScreen.kt` | The add/edit screen: amount, Spent or Received, account, category, date and time, who you paid, a note, Save, and Delete (with a "are you sure?" question). |
+| `EditorScreen.kt` | The add/edit screen: amount, Spent or Received, account, category, date and time, who you paid, a note, Save, and Delete (with a "are you sure?" question). "Lent, borrowed or split" saves the entry and opens the marking screen. |
 | `EditorViewModel.kt` | The helper behind it: loads an entry to edit, saves, deletes. A new entry can arrive already filled in: account, category, amount, spent or received, and note (from the quick-add sheet's "More"). |
 | `TransactionForm.kt` | What you've typed so far, and how it becomes a saved entry. Plain logic, tested. |
 | `TransactionsFeature.kt` | Plugs both screens into the app. |
@@ -361,6 +365,23 @@ the encrypted database.
 | `res/drawable/ic_bill_reminder.xml` | The small calendar icon in the status bar. |
 | `res/values/strings.xml` | The screens' and the reminders' words. |
 
+### `feature/lending` – lend and borrow
+
+| File | What it does |
+| --- | --- |
+| `PeopleScreen.kt` | The "Lend and borrow" screen: questions about likely repayments, both totals, and the people. |
+| `PersonScreen.kt` | One person's page: balance, history, pick a payment, cash, "they paid for me", clear, and a reminder. |
+| `MarkScreen.kt`, `MarkViewModel.kt` | The screen that marks one payment as lent, borrowed or split, and the helper behind it. |
+| `MarkForm.kt` | What you've chosen there, and how it is shared out to the paisa. Plain logic, tested. |
+| `LendingViewModel.kt` | The helper behind the first two screens. |
+| `Parts.kt` | Small pieces the three screens share. |
+| `LendingKeeper.kt` | Carries out every change, and gives reminders when the daily job asks. |
+| `LendingNotifications.kt` | Shows the reminder, with no name and no amount. |
+| `LendingFeature.kt` | Plugs it into the app, with its switch in Settings. |
+| `AndroidManifest.xml` | Asks for Android's permission to show notifications. |
+| `res/drawable/ic_lending_reminder.xml` | The small icon in the status bar. |
+| `res/values/strings.xml` | The screens' and the reminder's words. |
+
 ### `capture/sms` – the bank SMS readers
 
 | File | What it does |
@@ -415,8 +436,8 @@ its own sums. If any check fails, the build stops.
 
 | Kind | Where it runs | What ours check |
 | --- | --- | --- |
-| Unit tests (280) | On the laptop, and on GitHub after every upload | Money formatting and reading typed amounts; category colours are readable; month boundaries at midnight; grouping by day in Indian time; totals and "Where it went" ignore transfers and ignored entries; locking the key and spotting tampering; the database saves and reads every field; every app-lock rule; settings are saved and read back; the add/edit form keeps what it should when you edit. *New in Phase 2:* the widget's "Cash today" counts only today's cash spending; its buttons pick your most-used categories and fill gaps sensibly; the ledger rings its bell after each save and delete (and a broken listener can't spoil a save); feature switches are saved; the quick-add sheet saves cash entries timed now with the right category, refuses ₹0 and amounts over ₹10 crore, and hands what you typed to the full add screen. *New in task 3:* cash in hand adds money in and takes money out, counts ATM withdrawals and skips ignored entries and other accounts; a cash count always makes the balance exactly what you counted (₹0 included); ATM withdrawals are saved as transfers with no category. *New in Phase 3:* every one of the 57 masked bank SMS in `samples/` reads exactly as expected (amount, direction, method, who with, reference); every sample has an expected answer, so a new sample without one fails; OTPs are skipped even when they mention money; unknown money messages are "unrecognised"; only `KOTAKB` and `FEDBNK` senders are read. A payment SMS becomes one entry timed when it arrived; the same SMS seen twice, or a payment already saved (same UPI number, or same amount within 2 minutes), adds nothing; two payments with different UPI numbers both count; an ATM withdrawal adds bank-out and cash-in transfers, skipping the cash side if you added it from the widget that day; a reversal is money in; the "Unrecognised" list shows only bank SMS no reader understood, newest first, and looks back 60 days. *New in Phase 4:* only the Jupiter app gets through (not look-alikes, not the Kotak app, not payment apps); the masked Jupiter sample reads as expected and other wordings are ignored; the same notification twice, or a bank SMS for the same money, adds nothing; Kotak out and Jupiter in within 5 minutes become a transfer in either order, but not for a shop, a sorted payee or an ATM withdrawal; a match you undo stays undone; anything that looks like an OTP is dropped wherever it appears in a notification; a notification with no words is ignored; the longer expanded text is used when there is one. *New with sorting:* payments group by payee whatever the spelling; your choice beats the known shops; a spending choice never touches money received; putting a wrong choice right moves only that payee's payments; ordinary names aren't mistaken for shops; one UPI number out of one account and into another is a transfer. *New with budgets:* 80% and 100% are reached exactly there, not a paisa before; each alerts once a month, even if payments are saved at the same moment; older payments never alert and a big import gives one notification; leftovers carry over only when switched on; an alert never shows an amount; updating the old database keeps every row. *New with search:* three months are whole months, also across a new year; one name in different spellings is added together; every word you type must match; an amount is found with or without paise; the days you choose are both included; the columns in a saved file add up to the totals on the screen; commas and quotes in a name don't break the file, a name can't act as a formula, and UPI numbers stay out. *New with bills:* a weekly shop is never suggested, a real monthly payment is; the 31st falls on the last day of a short month and comes back; every day belongs to one due date only; one payment pays one bill, the closest in amount; "not this payment" is remembered; deleting a payment opens its bill again; a reminder comes once, also after a missed check; it never shows an amount; there is one daily job, at nine, and none without bills. |
-| On-device tests (4) | On your phone over USB | The phone's hardware key works; the database file on the phone is really encrypted and the wrong key is refused; encrypted databases of both older versions update without losing a payment. |
+| Unit tests (332) | On the laptop, and on GitHub after every upload | Money formatting and reading typed amounts; category colours are readable; month boundaries at midnight; grouping by day in Indian time; totals and "Where it went" ignore transfers and ignored entries; locking the key and spotting tampering; the database saves and reads every field; every app-lock rule; settings are saved and read back; the add/edit form keeps what it should when you edit. *New in Phase 2:* the widget's "Cash today" counts only today's cash spending; its buttons pick your most-used categories and fill gaps sensibly; the ledger rings its bell after each save and delete (and a broken listener can't spoil a save); feature switches are saved; the quick-add sheet saves cash entries timed now with the right category, refuses ₹0 and amounts over ₹10 crore, and hands what you typed to the full add screen. *New in task 3:* cash in hand adds money in and takes money out, counts ATM withdrawals and skips ignored entries and other accounts; a cash count always makes the balance exactly what you counted (₹0 included); ATM withdrawals are saved as transfers with no category. *New in Phase 3:* every one of the 57 masked bank SMS in `samples/` reads exactly as expected (amount, direction, method, who with, reference); every sample has an expected answer, so a new sample without one fails; OTPs are skipped even when they mention money; unknown money messages are "unrecognised"; only `KOTAKB` and `FEDBNK` senders are read. A payment SMS becomes one entry timed when it arrived; the same SMS seen twice, or a payment already saved (same UPI number, or same amount within 2 minutes), adds nothing; two payments with different UPI numbers both count; an ATM withdrawal adds bank-out and cash-in transfers, skipping the cash side if you added it from the widget that day; a reversal is money in; the "Unrecognised" list shows only bank SMS no reader understood, newest first, and looks back 60 days. *New in Phase 4:* only the Jupiter app gets through (not look-alikes, not the Kotak app, not payment apps); the masked Jupiter sample reads as expected and other wordings are ignored; the same notification twice, or a bank SMS for the same money, adds nothing; Kotak out and Jupiter in within 5 minutes become a transfer in either order, but not for a shop, a sorted payee or an ATM withdrawal; a match you undo stays undone; anything that looks like an OTP is dropped wherever it appears in a notification; a notification with no words is ignored; the longer expanded text is used when there is one. *New with sorting:* payments group by payee whatever the spelling; your choice beats the known shops; a spending choice never touches money received; putting a wrong choice right moves only that payee's payments; ordinary names aren't mistaken for shops; one UPI number out of one account and into another is a transfer. *New with budgets:* 80% and 100% are reached exactly there, not a paisa before; each alerts once a month, even if payments are saved at the same moment; older payments never alert and a big import gives one notification; leftovers carry over only when switched on; an alert never shows an amount; updating the old database keeps every row. *New with search:* three months are whole months, also across a new year; one name in different spellings is added together; every word you type must match; an amount is found with or without paise; the days you choose are both included; the columns in a saved file add up to the totals on the screen; commas and quotes in a name don't break the file, a name can't act as a formula, and UPI numbers stay out. *New with bills:* a weekly shop is never suggested, a real monthly payment is; the 31st falls on the last day of a short month and comes back; every day belongs to one due date only; one payment pays one bill, the closest in amount; "not this payment" is remembered; deleting a payment opens its bill again; a reminder comes once, also after a missed check; it never shows an amount; there is one daily job, at nine, and none without bills. *New with lending:* a loan is neither spending nor income, and of a split bill only your share counts; shares always add up to the payment, to the paisa; taking a mark off puts the payment back as it was; a likely repayment is asked about, never decided; a reminder comes once and names nobody. |
+| On-device tests (4) | On your phone over USB | The phone's hardware key works; the database file on the phone is really encrypted and the wrong key is refused; encrypted databases of every older version update without losing a payment. |
 | You, on the phone | Your hands | The final check for every phase: does it look and behave right? |
 
 ---
@@ -840,6 +861,30 @@ version from 2021, which can't aim for a fixed time each morning. It asks for no
 **Your data:** the database got four new tables (its second migration). Before the update, Claude Code made a copy inside
 Copper's own private storage. Copper had exactly as many entries afterwards as before.
 
+### Lend and borrow (done, you confirmed it works)
+
+Home has a "Lend and borrow" card with two totals: what is owed to you and what you owe. You type people's names yourself; Copper
+never reads your contacts.
+
+- **Mark a payment:** open it, tap **Lent, borrowed or split**, and pick a person. "All of it is theirs" is a loan. "Split
+  equally with me" shares the bill, and you can change each amount.
+- **What counts as spending:** a loan doesn't, and getting it back isn't income. Of a split bill, only your share counts. Cash in
+  hand still changes by the whole amount, because the cash really moved. Marking an older payment changes that month's totals.
+- **Being paid back:** when money arrives that looks like a repayment, Copper asks. Nothing changes until you tap Yes. Paying back
+  only part leaves the rest open. If they send more, you choose: is the rest income, or do you now owe it?
+- **Without a payment:** on a person's page you can enter cash, or clear the balance if you've agreed to forget it.
+- **They paid for me:** type your share. It counts as spending when you pay them back. If they already owe you money, your share only
+  comes off that, and Copper doesn't count it as spending.
+- **Remind me:** pick a day for a person. The notification says only "Lend and borrow reminder", in case they see your screen.
+- **Changed your mind?** Take the mark off, and the payment is exactly as it was before.
+
+"Family and friends" is still there for money you don't expect back. If you switch Lend and borrow off, its screens and reminders
+go, but loans already marked stay out of your spending.
+
+**Your data:** the database got four new tables (its third migration). Your payments' own table wasn't changed.
+Before the update, Claude Code made a copy inside Copper's own private storage. Copper showed the same number of payments and the same
+totals afterwards.
+
 ### Adding the rest of the year (built; you've used it)
 
 Copper first read only the current month's bank SMS. To add earlier months: Settings → under Bank SMS → "Add older
@@ -957,6 +1002,12 @@ The full list with reasons is in `docs/DECISIONS.md`.
 | D-100 | One daily job at about 9 in the morning, only while you have bills. | The plan said "while the phone is idle", which is often at night. |
 | D-101 | A reminder shows the bill's name and date, never the amount. | You chose this: useful, but private enough for a lock screen. |
 | D-102 | Bills has its own switch, and stays off until notifications are allowed. | It works like Budgets. |
+| D-103 | Loans are neither spending nor income, and of a split bill only your share counts. | Your totals should show what you really spent. |
+| D-104 | When someone pays for you, your share counts as spending when you pay them back. | You chose this. |
+| D-105 | Copper asks about a likely repayment and never decides by itself. | You chose this: a wrong guess about a friend's money is worse than a tap. |
+| D-106 | The reminder shows no name and no amount. | You chose this: that friend may be looking at your phone. |
+| D-107 | The database got four new tables for lending. | Your payments' own table wasn't changed. |
+| D-108 | Switching lending off keeps loans out of your spending. | Otherwise your totals would suddenly jump. |
 
 ---
 
@@ -967,7 +1018,7 @@ The full list with reasons is in `docs/DECISIONS.md`.
   its own branch (such as `phase-6-insights`) so half-finished work never breaks `main`.
 - **Merging** brings a finished branch's work into `main`. I do it on the laptop when you agree. (Phases 1 to 3 used
   **pull requests** on GitHub, in a private repository you have since deleted.)
-- A **tag** is a bookmark on a commit. `phase-0` to `phase-3`, `phase-6` and `phase-7` mark the finished phases, so we can always go back to them.
+- A **tag** is a bookmark on a commit. `phase-0` to `phase-4` and `phase-6` to `phase-9` mark the finished phases, so we can always go back to them.
 - Commits, branches, tags and the full history are **only on your laptop**. If it broke, GitHub would have just the last
   published files, so a backup on a USB drive is a good idea.
 - **Publishing** is how work reaches GitHub, only when you ask. GitHub never gets our working history, only a clean copy of the files:
@@ -1002,7 +1053,8 @@ are still useful as a check that the build works.
 | 6 – Insights and search | **Done, tagged `phase-6`:** spending by category, "Paid most to", 3 months, search, and saving a list as a file. You confirmed it on your phone |
 | 7 – Budgets and alerts | **Done, tagged `phase-7`.** You confirmed the 80% alert on your phone |
 | 8 – Subscriptions and bills | **Done, tagged `phase-8`.** A reminder came by itself on your phone. Still to see: a real payment ticking a bill |
-| 9 – 11 | Not started |
+| 9 – Lend and borrow | **Done, tagged `phase-9`.** You confirmed it on your phone. Still to see: a reminder arriving by itself |
+| 10 – 11 | Not started |
 
 For the exact checklist, see `docs/PROGRESS.md`.
 
@@ -1020,7 +1072,7 @@ For the exact checklist, see `docs/PROGRESS.md`.
 | **Compile** | Translating code into something the phone can run. Part of the build. |
 | **CSV** | A simple table saved as plain text, one line per row. Excel and Google Sheets can open it. It is not locked. |
 | **Database** | A structured file for storing lots of data and searching it quickly. |
-| **Daily job** | The one short task Android runs for Copper each morning, to see whether a bill is due soon. |
+| **Daily job** | The one short task Android runs for Copper each morning, to see whether a bill is due soon or it's time to remind you about a loan. |
 | **Debug build** | A version for testing, not for sharing. Ours are all debug builds until Phase 11. |
 | **Dependency** | A library or box that another box needs. |
 | **Encryption** | Scrambling data so only someone with the key can read it. |

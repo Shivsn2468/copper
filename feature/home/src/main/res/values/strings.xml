@@ -18,6 +18,13 @@
     <!-- A bill's name and date -->
     <string name="home_bills_next">Bills: %1$s, due %2$s</string>
     <string name="home_bills_late">Bills: %1$s was due %2$s</string>
+    <string name="home_lending">Lend and borrow</string>
+    <string name="home_lending_owed">Owed to you: %1$s</string>
+    <string name="home_lending_owing">You owe: %1$s</string>
+    <plurals name="home_lending_answer">
+        <item quantity="one">%1$d payment looks like someone settling up</item>
+        <item quantity="other">%1$d payments look like someone settling up</item>
+    </plurals>
     <string name="home_recent">Recent</string>
     <string name="home_see_all">See all</string>
     <string name="home_add">Add transaction</string>

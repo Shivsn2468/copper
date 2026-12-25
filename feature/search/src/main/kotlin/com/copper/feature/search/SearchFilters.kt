@@ -46,8 +46,8 @@ internal data class SearchFilters(
 }
 
 /**
- * The entries that match [filters]. Every word typed must be somewhere in the name, the note or the
- * category ([categoryNames]), or be the amount. Capitals don't matter.
+ * The entries that match [filters]. Every word typed must be somewhere in the name, the note, the
+ * category ([categoryNames]) or the person you marked it with, or be the amount. Capitals don't matter.
  */
 internal fun List<Transaction>.matching(
     filters: SearchFilters,
@@ -68,12 +68,15 @@ internal fun List<Transaction>.matching(
 
 private val SPACES = Regex("""\s+""")
 
-/** A transfer has no category because it needs none, so it isn't "Not sorted yet". */
+/**
+ * A transfer has no category because it needs none, so it isn't "Not sorted yet". Neither is money
+ * lent or borrowed, and a category it may have had doesn't count while it is marked.
+ */
 private fun Transaction.isIn(categories: Set<Long?>): Boolean =
-    categoryId in categories && (categoryId != null || !isTransfer)
+    categoryId in categories && (if (loan == null) categoryId != null || !isTransfer else countsInTotals)
 
 private fun Transaction.has(word: String, categoryName: String?): Boolean =
-    listOfNotNull(merchant, note, categoryName).any { it.contains(word, ignoreCase = true) } || amount.isTyped(word)
+    listOfNotNull(merchant, note, categoryName, loan?.people).any { it.contains(word, ignoreCase = true) } || amount.isTyped(word)
 
 /** "250" finds ₹250 and ₹250.40; "250.40" only the exact amount. Commas and ₹ may be typed too. */
 private fun Money.isTyped(word: String): Boolean {

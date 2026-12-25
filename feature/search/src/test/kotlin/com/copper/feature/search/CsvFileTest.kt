@@ -3,6 +3,7 @@ package com.copper.feature.search
 import com.copper.core.model.DefaultAccount
 import com.copper.core.model.DefaultCategory
 import com.copper.core.model.Direction
+import com.copper.core.model.Loan
 import com.copper.core.model.Money
 import com.copper.core.model.Transaction
 import com.copper.core.model.totals
@@ -19,6 +20,7 @@ class CsvFileTest {
     private val words = CsvWords(
         header = listOf("Date", "Time", "Name", "Category", "Account", "Spent", "Received", "Not counted", "Note"),
         transfer = "Transfer",
+        loan = "Lent or borrowed",
         unsorted = "Not sorted yet",
     )
     private val categories = mapOf(DefaultCategory.FOOD.id to "Food and dining", DefaultCategory.SALARY.id to "Salary")
@@ -72,6 +74,22 @@ class CsvFileTest {
                 entry(100_00, null, category = null, transfer = true, direction = Direction.CREDIT),
                 entry(100_00, null, ignored = true),
                 entry(100_00, null, category = null),
+            ),
+        )
+    }
+
+    @Test
+    fun `of a split bill only your share is spent, and nobody you lent to is named`() {
+        assertEquals(
+            listOf(
+                "2026-12-10,12:00,Test Dhaba,Food and dining,Kotak,300.00,,-900.00,",
+                "2026-12-10,12:00,,Lent or borrowed,Kotak,,,-500.00,",
+                "2026-12-10,12:00,,Lent or borrowed,Kotak,,,500.00,",
+            ),
+            lines(
+                entry(1_200_00, "Test Dhaba").copy(loan = Loan(Money(900_00), "Asha")),
+                entry(500_00, null).copy(loan = Loan(Money(500_00), "Asha")),
+                entry(500_00, null, category = null, direction = Direction.CREDIT).copy(loan = Loan(Money(500_00), "Asha")),
             ),
         )
     }

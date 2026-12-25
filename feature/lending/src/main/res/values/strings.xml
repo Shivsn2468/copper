@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lending_title">Lend and borrow</string>
+    <string name="lending_feature_description">Who owes you, whom you owe, and split bills. Switched off, payments you marked stay out of your spending.</string>
+    <string name="lending_back">Back</string>
+    <string name="lending_cancel">Cancel</string>
+    <string name="lending_ok">OK</string>
+    <string name="lending_save">Save</string>
+
+    <!-- People -->
+    <string name="lending_owed_to_you">Owed to you</string>
+    <string name="lending_you_owe">You owe</string>
+    <string name="lending_people">People</string>
+    <string name="lending_hidden">Hidden</string>
+    <string name="lending_bring_back">Bring back</string>
+    <string name="lending_empty_title">Nobody here yet</string>
+    <string name="lending_empty_body">Add the people you lend to, borrow from or split bills with. Copper doesn\'t read your contacts.</string>
+    <string name="lending_add_person">Add a person</string>
+    <string name="lending_name">Name</string>
+    <string name="lending_name_taken">That name is already here</string>
+    <string name="lending_settled">Settled</string>
+    <!-- An amount, e.g. "Owes you ₹500" -->
+    <string name="lending_owes_you">Owes you %1$s</string>
+    <string name="lending_you_owe_amount">You owe %1$s</string>
+
+    <!-- Questions about payments that look like settling up -->
+    <string name="lending_question_in">Is this %1$s paying you back?</string>
+    <string name="lending_question_out">Is this you paying %1$s back?</string>
+    <!-- An amount, a payee and a date -->
+    <string name="lending_question_from">%1$s from %2$s on %3$s</string>
+    <string name="lending_question_to">%1$s to %2$s on %3$s</string>
+    <!-- An amount, an account and a date -->
+    <string name="lending_question_no_name">%1$s into %2$s on %3$s</string>
+    <string name="lending_yes">Yes</string>
+    <string name="lending_no">No</string>
+
+    <!-- One person -->
+    <string name="lending_edit_name">Change the name</string>
+    <string name="lending_remove">Remove</string>
+    <string name="lending_remove_title">Remove %1$s?</string>
+    <string name="lending_remove_body">With payments in the history they are only hidden, so your totals stay right. You can bring them back.</string>
+    <string name="lending_remove_open">Settle up or clear the balance first.</string>
+    <string name="lending_pick_payment">Pick a payment</string>
+    <string name="lending_pick_title">Which payment was with %1$s?</string>
+    <string name="lending_pick_none">There is no payment left to pick.</string>
+    <string name="lending_cash">Cash</string>
+    <string name="lending_cash_title">Cash with %1$s</string>
+    <string name="lending_cash_detail">It is saved as a cash payment too, so your cash in hand stays right.</string>
+    <string name="lending_i_gave">I gave them</string>
+    <string name="lending_they_gave">They gave me</string>
+    <string name="lending_share">They paid for me</string>
+    <string name="lending_share_title">Your share of what %1$s paid</string>
+    <string name="lending_share_for">What for (optional)</string>
+    <string name="lending_share_later">It counts as spending when you pay them back.</string>
+    <string name="lending_share_offset">They owe you already, so it comes off that. What is set off this way isn\'t counted as spending.</string>
+    <string name="lending_clear">Clear the balance</string>
+    <string name="lending_clear_title">Call it settled with %1$s?</string>
+    <string name="lending_clear_body">Use this when no money moves. Your spending doesn\'t change. You can take it back from the history.</string>
+    <string name="lending_amount">Amount</string>
+    <string name="lending_amount_error">Enter an amount, such as 500</string>
+
+    <!-- Reminder -->
+    <string name="lending_remind">Remind me to settle up</string>
+    <string name="lending_reminder_set">Reminder on %1$s</string>
+    <string name="lending_reminder_given">You were reminded on %1$s</string>
+    <string name="lending_reminder_detail">Once, at about 9 in the morning. It shows no name and no amount.</string>
+    <string name="lending_reminder_off">Android isn\'t letting Copper show notifications, so this reminder can\'t appear. You can allow them in Android\'s settings for Copper.</string>
+    <string name="lending_reminder_remove">Remove the reminder</string>
+
+    <!-- History -->
+    <string name="lending_history">History</string>
+    <string name="lending_history_empty">Nothing yet. Pick a payment, or open any payment in Transactions and tap \"Lent, borrowed or split\".</string>
+    <string name="lending_entry_gave">You gave</string>
+    <string name="lending_entry_got">They gave</string>
+    <string name="lending_entry_paid_share">You paid your share</string>
+    <string name="lending_entry_share">They paid for you</string>
+    <string name="lending_entry_cleared">Cleared, no money moved</string>
+    <!-- A name or note, then a date -->
+    <string name="lending_entry_detail">%1$s · %2$s</string>
+    <string name="lending_entry_remove_title">Remove this from the history?</string>
+    <string name="lending_entry_remove_body">The balance goes back to what it was without it.</string>
+
+    <!-- Marking a payment -->
+    <string name="lending_mark_title">Lent, borrowed or split</string>
+    <string name="lending_mark_who">With whom?</string>
+    <string name="lending_mark_new">New person</string>
+    <string name="lending_mark_how">How?</string>
+    <string name="lending_mark_all">All of it is theirs</string>
+    <string name="lending_mark_split">Split equally with me</string>
+    <!-- A person's name -->
+    <string name="lending_mark_part">%1$s\'s part</string>
+    <string name="lending_mark_too_much">Together this is more than the payment</string>
+    <!-- Amounts -->
+    <string name="lending_mark_your_share">Your share is %1$s, and it counts as spending.</string>
+    <string name="lending_mark_none_yours">None of it counts as spending.</string>
+    <string name="lending_mark_rest_income">The other %1$s counts as money received.</string>
+    <string name="lending_mark_none_income">None of it counts as money received.</string>
+    <string name="lending_mark_only_owed">Only what they owed: %1$s</string>
+    <string name="lending_mark_whole">All of it: %1$s</string>
+    <!-- What the balance will be: a name and an amount -->
+    <string name="lending_after_owes">After this, %1$s owes you %2$s.</string>
+    <string name="lending_after_you_owe">After this, you owe %1$s %2$s.</string>
+    <string name="lending_after_settled">After this, you and %1$s are settled.</string>
+    <string name="lending_mark_count_share">Count %1$s as spending</string>
+    <string name="lending_mark_count_share_detail">It pays for your share of what they paid for.</string>
+    <string name="lending_mark_off">Take the mark off</string>
+    <string name="lending_mark_missing">This payment is no longer there.</string>
+    <string name="lending_own_title">Stop treating %1$s as your own account?</string>
+    <string name="lending_own_body">You told Copper this name is you. If it is a friend, new payments with this name will count again until you mark them. Earlier ones stay as they are.</string>
+    <string name="lending_own_yes">Stop</string>
+    <string name="lending_own_no">Keep it</string>
+    <!-- An amount and a payee -->
+    <string name="lending_payment">%1$s · %2$s</string>
+    <string name="lending_no_name">No name</string>
+
+    <!-- Reminder notification. No name and no amount: the person may be next to you when it appears. -->
+    <string name="lending_channel">Lend and borrow reminders</string>
+    <string name="lending_channel_description">On the day you chose to settle up</string>
+    <string name="lending_notification">Lend and borrow reminder</string>
+    <string name="lending_notification_tap">Tap to see it in Copper.</string>
+</resources>

@@ -4,6 +4,8 @@ import androidx.room.withTransaction
 import com.copper.core.model.Account
 import com.copper.core.model.Category
 import com.copper.core.model.CategoryKind
+import com.copper.core.model.Debts
+import com.copper.core.model.Money
 import com.copper.core.model.MonthRange
 import com.copper.core.model.OwnTransfers
 import com.copper.core.model.Rule
@@ -103,21 +105,49 @@ class LedgerRepository internal constructor(
             .forEach { dao.place(it, Rule.OWN_TRANSFER) }
     }
 
-    /** Adds a new transaction (id 0) or replaces an existing one. Returns its id. */
+    /**
+     * Adds a new transaction (id 0) or replaces an existing one. Returns its id. What is marked as lent
+     * or split follows a new amount: all lent stays all lent, an equal split stays equal.
+     */
     suspend fun save(transaction: Transaction): Long {
         val id = run { db ->
             val dao = db.transactionDao()
             if (transaction.id == 0L) return@run dao.insert(transaction.toEntity())
-            check(dao.update(transaction.toEntity()) == 1) { "Transaction ${transaction.id} no longer exists" }
+            db.withTransaction {
+                val before = checkNotNull(dao.get(transaction.id)?.transaction) { "Transaction ${transaction.id} no longer exists" }
+                val marks = db.lendingDao().debtsOf(transaction.id)
+                dao.update(if (marks.isEmpty()) transaction.toEntity() else transaction.toEntity().copy(isTransfer = false))
+                if (marks.isNotEmpty()) adjust(db, marks, before, transaction)
+            }
             transaction.id
         }
         notifyChanged()
         return id
     }
 
+    private suspend fun adjust(db: CopperDatabase, marks: List<DebtEntity>, before: TransactionEntity, after: Transaction) {
+        val sameDirection = before.direction == after.direction
+        if (sameDirection && before.amountPaise == after.amount.paise) return
+        val amounts = Debts.rescaled(marks.map { Money(it.amountPaise) }, Money(before.amountPaise), after.amount)
+        db.lendingDao().deleteDebtsOf(after.id)
+        db.lendingDao().insertDebts(
+            marks.zip(amounts) { mark, amount ->
+                // Money coming in never pays for your share of something.
+                mark.copy(amountPaise = amount.paise, direction = after.direction, isSpending = mark.isSpending && sameDirection)
+            }.filter { it.amountPaise > 0 },
+        )
+    }
+
     /** Deletes only when you ask for it from the app; returns false if it was already gone. */
     suspend fun delete(id: Long): Boolean {
-        val deleted = run { it.transactionDao().delete(id) == 1 }
+        val deleted = run { db ->
+            db.withTransaction {
+                // What it did to a balance with someone goes with it.
+                db.lendingDao().deleteDebtsOf(id)
+                db.lendingDao().deleteRejection(id)
+                db.transactionDao().delete(id) == 1
+            }
+        }
         if (deleted) notifyChanged()
         return deleted
     }
@@ -177,7 +207,7 @@ class LedgerRepository internal constructor(
         val kinds = kinds(db)
         return dao.markOwnTransfers() + dao.unsorted().sumOf { row ->
             val target = Sorting.choose(row.toModel(), rules, kinds)
-            if (target == null) 0 else dao.place(row.id, target)
+            if (target == null) 0 else dao.place(row.transaction.id, target)
         }
     }
 
@@ -188,7 +218,7 @@ class LedgerRepository internal constructor(
         if (target == Rule.OWN_TRANSFER) setPlace(id, null, true) else setPlace(id, target, false)
 
     /** The entry is already saved; a listener that fails (e.g. a widget) must not undo that. */
-    private suspend fun notifyChanged() {
+    internal suspend fun notifyChanged() {
         for (listener in listeners) {
             try {
                 listener.ledgerChanged()

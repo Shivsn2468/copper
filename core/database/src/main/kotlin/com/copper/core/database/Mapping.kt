@@ -5,7 +5,10 @@ import com.copper.core.model.Bill
 import com.copper.core.model.BillMonth
 import com.copper.core.model.Budget
 import com.copper.core.model.Category
+import com.copper.core.model.DebtEntry
+import com.copper.core.model.Loan
 import com.copper.core.model.Money
+import com.copper.core.model.Person
 import com.copper.core.model.Rule
 import com.copper.core.model.Transaction
 import java.time.Instant
@@ -37,7 +40,10 @@ internal fun TransactionEntity.toModel() = Transaction(
     isIgnored = isIgnored,
 )
 
-/** Time is kept to the millisecond; anything finer is dropped. */
+internal fun PaymentRow.toModel() =
+    transaction.toModel().copy(loan = loanPeople?.let { Loan(Money(loanPaise), it) })
+
+/** Time is kept to the millisecond; anything finer is dropped. [Transaction.loan] has its own table. */
 internal fun Transaction.toEntity() = TransactionEntity(
     id = id,
     amountPaise = amount.paise,
@@ -128,4 +134,25 @@ internal fun BillMonthEntity.toModel() = BillMonth(
     paidOn = paidOnDay?.let(LocalDate::ofEpochDay),
     transactionId = transactionId,
     reminded = reminded,
+)
+
+internal fun PersonRow.toModel() = Person(
+    id = id,
+    name = name,
+    note = note,
+    hidden = hidden,
+    remindOn = remindOnDay?.let(LocalDate::ofEpochDay),
+    reminded = reminded,
+)
+
+internal fun DebtRow.toModel() = DebtEntry(
+    id = id,
+    personId = personId,
+    kind = kind,
+    amount = Money(amountPaise),
+    direction = direction,
+    at = Instant.ofEpochMilli(atMillis),
+    transactionId = transactionId,
+    isSpending = isSpending,
+    note = note,
 )

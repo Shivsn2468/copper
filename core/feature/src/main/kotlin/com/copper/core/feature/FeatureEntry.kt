@@ -123,6 +123,7 @@ object FeatureIds {
     const val BUDGETS = "budgets"
     const val SEARCH = "search"
     const val BILLS = "bills"
+    const val LENDING = "lending"
 }
 
 /** Every registered feature, for screens that list them (Settings). The app shell provides it. */
@@ -144,7 +145,7 @@ object AppLinks {
     const val EXTRA_SCREEN = "com.copper.extra.SCREEN"
 
     /** The only screens that can be opened from outside with [EXTRA_SCREEN]; any other name is ignored. */
-    val SCREENS = setOf(SharedRoutes.BUDGETS, SharedRoutes.BILLS)
+    val SCREENS = setOf(SharedRoutes.BUDGETS, SharedRoutes.BILLS, SharedRoutes.LENDING)
 
     /**
      * Opens Copper's add screen with this account and category already picked, plus whatever
@@ -209,6 +210,18 @@ object SharedRoutes {
 
     /** Subscriptions and bills with their due dates. Home and reminders open it. */
     const val BILLS = "bills"
+
+    /** People, and who owes whom. Home and reminders open it. */
+    const val LENDING = "lending"
+
+    /** Marking one payment as lent, borrowed, paid back or split. The add/edit screen opens it. */
+    const val LENDING_PAYMENT_ARG = "payment"
+    const val LENDING_PERSON_ARG = "person"
+    const val LENDING_MARK = "lending/mark?$LENDING_PAYMENT_ARG={$LENDING_PAYMENT_ARG}&$LENDING_PERSON_ARG={$LENDING_PERSON_ARG}"
+
+    /** With [personId], that person is already picked. */
+    fun lendingMark(transactionId: Long, personId: Long = NONE) =
+        "lending/mark?$LENDING_PAYMENT_ARG=$transactionId&$LENDING_PERSON_ARG=$personId"
 
     /** Finding payments by words and filters. Transactions links to it. */
     const val SEARCH = "search"

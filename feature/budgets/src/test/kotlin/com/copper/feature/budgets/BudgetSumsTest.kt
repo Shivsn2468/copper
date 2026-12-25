@@ -2,6 +2,7 @@ package com.copper.feature.budgets
 
 import com.copper.core.model.Budget
 import com.copper.core.model.Direction
+import com.copper.core.model.Loan
 import com.copper.core.model.Money
 import com.copper.core.model.Transaction
 import org.junit.Assert.assertEquals
@@ -49,6 +50,12 @@ class BudgetSumsTest {
             paid(20).copy(isTransfer = true),
             paid(30).copy(isIgnored = true),
         )
+        listOf(1L, Budget.OVERALL).forEach { assertEquals(Money(100_00), status(listOf(budget(500, it)), items).spent) }
+    }
+
+    @Test
+    fun `money lent doesn't use up a budget, and of a split bill only your share does`() {
+        val items = listOf(paid(500).copy(loan = Loan(Money(500_00), "Asha")), paid(400).copy(loan = Loan(Money(300_00), "Asha, Ravi")))
         listOf(1L, Budget.OVERALL).forEach { assertEquals(Money(100_00), status(listOf(budget(500, it)), items).spent) }
     }
 

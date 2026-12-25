@@ -97,9 +97,11 @@
 
 ## Phase 9 — Lend and borrow
 
-- [ ] People list, typed by you; the app does not read your contacts
-- [ ] Mark any transaction as “lent to” or “borrowed from” someone, or split a bill
-- [ ] Running balance per person, settle-up entries and optional reminders
+*Done 25 December 2026 (D-103 to D-108), tagged `phase-9`; the owner confirmed it on the phone.*
+
+- [x] People list, typed by you; the app does not read your contacts — works on the phone with a test person
+- [x] Mark any transaction as “lent to” or “borrowed from” someone, or split a bill — a loan tried on the phone, splitting tested on the laptop
+- [x] Running balance per person, settle-up entries and optional reminders — a repayment cleared a test loan on the phone; reminders tested on the laptop
 
 **Done when:** a UPI payment to a friend can be marked as a loan, and their repayment clears the balance.
 

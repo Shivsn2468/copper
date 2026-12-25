@@ -9,6 +9,7 @@ import com.copper.feature.bills.BillsFeature
 import com.copper.feature.budgets.BudgetsFeature
 import com.copper.feature.home.HomeFeature
 import com.copper.feature.insights.InsightsFeature
+import com.copper.feature.lending.LendingFeature
 import com.copper.feature.search.SearchFeature
 import com.copper.feature.settings.SettingsFeature
 import com.copper.feature.sorting.SortingFeature
@@ -35,6 +36,7 @@ val featureRegistry: List<FeatureEntry> = listOf(
     InsightsFeature,
     BudgetsFeature,
     BillsFeature,
+    LendingFeature,
     SearchFeature,
 )
 

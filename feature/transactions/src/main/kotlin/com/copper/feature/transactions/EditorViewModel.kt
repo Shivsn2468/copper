@@ -10,6 +10,7 @@ import com.copper.core.model.Account
 import com.copper.core.model.Category
 import com.copper.core.model.Direction
 import com.copper.core.model.Money
+import com.copper.core.model.Transaction
 import com.copper.core.settings.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,6 +34,9 @@ internal sealed interface EditorStatus {
 
     /** Saved in a new category: asks whether all of that payee's payments belong there. */
     data class AskAll(val place: NewPlace) : EditorStatus
+
+    /** Saved, and the lending screen opens for it. */
+    data class Mark(val transactionId: Long) : EditorStatus
 
     /** Saved or deleted: the screen closes. */
     data object Done : EditorStatus
@@ -77,6 +82,11 @@ internal class EditorViewModel @Inject constructor(
     val categories: StateFlow<List<Category>> =
         repository.observeCategories().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** Lending has its own switch in Settings; its button hides while that is off. */
+    val lendingOn: StateFlow<Boolean> = settings.switchedOffFeatures
+        .map { FeatureIds.LENDING !in it }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     init {
         if (id != SharedRoutes.NEW_TRANSACTION_ID) {
             viewModelScope.launch {
@@ -116,17 +126,24 @@ internal class EditorViewModel @Inject constructor(
 
     fun setNote(text: String) = _form.update { it.copy(note = text.take(200)) }
 
-    fun save() {
+    fun save() = saveThen { transaction, _ ->
+        val place = _form.value.newPlace(transaction)
+        val sortingOn = FeatureIds.SORTING !in settings.switchedOffFeatures.first()
+        if (place != null && sortingOn) EditorStatus.AskAll(place) else EditorStatus.Done
+    }
+
+    /** "Lent, borrowed or split": what is typed here is saved first, so nothing is lost on the way. */
+    fun saveAndMark() = saveThen { _, savedId -> EditorStatus.Mark(savedId) }
+
+    private fun saveThen(next: suspend (Transaction, Long) -> EditorStatus) {
         val transaction = _form.value.toTransaction(zone)
         if (transaction == null) {
             _showAmountError.value = true
             return
         }
         viewModelScope.launch {
-            repository.save(transaction)
-            val place = _form.value.newPlace(transaction)
-            val sortingOn = FeatureIds.SORTING !in settings.switchedOffFeatures.first()
-            _status.value = if (place != null && sortingOn) EditorStatus.AskAll(place) else EditorStatus.Done
+            val savedId = repository.save(transaction)
+            _status.value = next(transaction, savedId)
         }
     }
 

@@ -36,11 +36,11 @@ object OwnTransfers {
     fun couldMatter(transaction: Transaction): Boolean = isKotakPayment(transaction) || isNotifiedCredit(transaction)
 
     private fun isKotakPayment(it: Transaction) =
-        it.accountId == DefaultAccount.KOTAK.id && it.direction == Direction.DEBIT && it.categoryId == null && !it.isIgnored
+        it.accountId == DefaultAccount.KOTAK.id && it.direction == Direction.DEBIT && it.categoryId == null && !it.isIgnored && it.loan == null
 
     private fun isNotifiedCredit(it: Transaction) =
         it.accountId == DefaultAccount.JUPITER.id && it.direction == Direction.CREDIT &&
-            it.source == TransactionSource.NOTIFICATION && it.categoryId == null && !it.isIgnored
+            it.source == TransactionSource.NOTIFICATION && it.categoryId == null && !it.isIgnored && it.loan == null
 
     /** Not a payment to a shop or a payee Copper can sort, and not an ATM withdrawal (a transfer with no UPI number). */
     private fun couldBeOwn(payment: Transaction, rules: List<Rule>, kinds: Map<Long, CategoryKind>): Boolean {

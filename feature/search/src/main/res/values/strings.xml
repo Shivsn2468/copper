@@ -40,6 +40,8 @@
     <string name="search_save_failed">The file couldn\'t be saved. Please try again.</string>
     <!-- The suggested file name; the date is like 2026-12-25 -->
     <string name="search_file_name">Copper payments %1$s.csv</string>
+    <!-- Instead of a category in the file, for money lent, borrowed or paid back -->
+    <string name="search_file_loan">Lent or borrowed</string>
     <!-- Column names in the file, in this order -->
     <string-array name="search_file_columns">
         <item>Date</item>

@@ -352,3 +352,24 @@
   is today, so a phone that was off is reminded at the next check. "Check reminders now" runs the same check by hand.
 - **D-102: Bills is its own feature (`feature/bills`, id `bills`; PLAN calls it `feature/subscriptions`)** and needs
   `POST_NOTIFICATIONS`, like Budgets (D-087). Home shows the next bill and its date, behind the app lock as usual.
+- **D-103: Money lent, borrowed or paid back is neither spending nor income, and of a split bill only your share counts (owner agreed the
+  plan, 2026-12-25).** The mark lives in its own table (`debts`), one row per person, next to the payment and not in it, so taking it off
+  puts the payment back as it was, "Between my own accounts" included (`wasTransfer`). Every query for payments also reads the marks
+  (`Transaction.loan`), so `Transaction.counted` keeps Home, budgets, categories, search, the CSV file and the widget in step. Cash in hand
+  still changes by the whole amount. A marked payment is never an own transfer; one that is all lent never ticks a bill, a split one does,
+  with its full amount. Changing a payment's amount rescales its mark; deleting it takes its part of the balance along.
+- **D-104: When someone else pays, you type your share, and it counts as spending when you pay them back (owner's choice, 2026-12-25).**
+  Paying back borrowed money isn't spending, so the two are kept apart (`isSpending`) and a switch lets you decide. If they already owe you,
+  the share only comes off that, and what is set off this way is never counted; the screen says so.
+- **D-105: Copper asks whether a payment settles a balance and never decides (owner's choice, 2026-12-25).** It asks when the payment goes the
+  right way, is newer than the debt, isn't sorted into something else, and its name is one linked to the person or holds the person's name
+  as a whole word. Money without a name (Jupiter) is asked about only if exactly one person owes exactly that. Marking a payment that is all
+  one person's links its name; a split bill or a known shop doesn't. No notification: the question is on Home and in "Lend and borrow".
+- **D-106: The reminder to settle up shows no name and no amount (owner's choice, 2026-12-25),** because that person may be looking on. One
+  day per person, once, from the same daily job (D-100). `POST_NOTIFICATIONS` is asked for only at the first reminder, so unlike Budgets and
+  Bills it isn't a required permission. Settling up takes the reminder away.
+- **D-107: Database version 4 adds four tables:** `debts`, `person_settings`, `person_payees`, `loan_rejections`. The eleven existing ones
+  aren't touched; `people` has been there, empty, since version 1. Tested from the saved version 1, 2 and 3 schemas.
+- **D-108: Lend and borrow is its own feature (`feature/lending`, id `lending`).** Switched off, its screens, questions and reminders go, but
+  marked payments stay out of spending; otherwise totals would jump. Someone with history is hidden, not deleted, for the same reason.
+  The CSV file says "Lent or borrowed" and never names the person, because the file isn't encrypted.

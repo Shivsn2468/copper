@@ -1,10 +1,12 @@
 package com.copper.core.database
 
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.copper.core.model.AccountKind
 import com.copper.core.model.CategoryKind
+import com.copper.core.model.DebtKind
 import com.copper.core.model.DefaultCategory
 import com.copper.core.model.Direction
 import com.copper.core.model.Repeats
@@ -54,6 +56,15 @@ data class TransactionEntity(
     val upiReference: String?,
     val isTransfer: Boolean,
     val isIgnored: Boolean,
+)
+
+/** A payment as it is read: with what you marked as lent, borrowed or split, which lives in `debts`. */
+data class PaymentRow(
+    @Embedded val transaction: TransactionEntity,
+    /** What isn't spending or income. */
+    val loanPaise: Long,
+    /** Null when the payment isn't marked with anyone. */
+    val loanPeople: String?,
 )
 
 @Entity(tableName = "rules", indices = [Index("categoryId")])
@@ -136,4 +147,70 @@ data class BillRejectionEntity(
 data class DismissedRepeatEntity(
     @PrimaryKey val payeeKey: String,
     val name: String,
+)
+
+/**
+ * One change to the balance with a person: a part of a payment, or an entry without one. Payments
+ * themselves are never changed by a mark, except [wasTransfer].
+ */
+@Entity(tableName = "debts", indices = [Index("personId"), Index("transactionId")])
+data class DebtEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long,
+    val personId: Long,
+    val kind: DebtKind,
+    val transactionId: Long?,
+    val amountPaise: Long,
+    /** For a payment, the payment's own direction and time are used instead of these. */
+    val direction: Direction,
+    val atMillis: Long,
+    val isSpending: Boolean,
+    val note: String?,
+    /** The payment was "between my own accounts" before it was marked, so undoing puts that back. */
+    val wasTransfer: Boolean,
+)
+
+/** What is kept about a person besides the name. A person without a row has the defaults. */
+@Entity(tableName = "person_settings")
+data class PersonSettingsEntity(
+    @PrimaryKey val personId: Long,
+    val hidden: Boolean,
+    /** Days since 1 January 1970; null for no reminder. */
+    val remindOnDay: Long?,
+    val reminded: Boolean,
+)
+
+/** The name a bank uses for a person, learned when you mark a payment. */
+@Entity(tableName = "person_payees")
+data class PersonPayeeEntity(
+    @PrimaryKey val payeeKey: String,
+    val personId: Long,
+)
+
+/** "Not a repayment": Copper doesn't ask about this payment again. */
+@Entity(tableName = "loan_rejections")
+data class LoanRejectionEntity(
+    @PrimaryKey val transactionId: Long,
+)
+
+/** A person with their settings. */
+data class PersonRow(
+    val id: Long,
+    val name: String,
+    val note: String?,
+    val hidden: Boolean,
+    val remindOnDay: Long?,
+    val reminded: Boolean,
+)
+
+/** One line of history. For a payment, its direction, time and name come from the payment itself. */
+data class DebtRow(
+    val id: Long,
+    val personId: Long,
+    val kind: DebtKind,
+    val transactionId: Long?,
+    val amountPaise: Long,
+    val direction: Direction,
+    val atMillis: Long,
+    val isSpending: Boolean,
+    val note: String?,
 )

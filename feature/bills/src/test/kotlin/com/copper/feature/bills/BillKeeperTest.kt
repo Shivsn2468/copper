@@ -7,11 +7,13 @@ import com.copper.core.database.BillRepository
 import com.copper.core.database.CopperDatabase
 import com.copper.core.database.LedgerListener
 import com.copper.core.database.LedgerRepository
+import com.copper.core.database.LendingRepository
 import com.copper.core.feature.DailyChecks
 import com.copper.core.model.Bill
 import com.copper.core.model.BillStatus
 import com.copper.core.model.DefaultCategory
 import com.copper.core.model.Direction
+import com.copper.core.model.LoanPart
 import com.copper.core.model.Money
 import com.copper.core.model.Transaction
 import com.copper.core.model.status
@@ -121,6 +123,17 @@ class BillKeeperTest {
         ledger.save(payment(1_000).copy(isTransfer = true, categoryId = null))
         ledger.save(payment(1_000).copy(direction = Direction.CREDIT))
         assertFalse(status(id).isPaid)
+    }
+
+    @Test
+    fun `a payment that is all lent doesn't tick a bill, a split one does`() = runTest {
+        val lending = LendingRepository(dagger.Lazy { database }, ledger)
+        val asha = lending.addPerson("Asha")
+        val id = bill()
+        lending.addMarked(payment(1_000), listOf(LoanPart(asha, Money(1_000_00))))
+        assertFalse(status(id).isPaid)
+        lending.addMarked(payment(1_000), listOf(LoanPart(asha, Money(500_00))))
+        assertTrue(status(id).isPaid)
     }
 
     @Test

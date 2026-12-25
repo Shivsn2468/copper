@@ -29,6 +29,9 @@ class EncryptedMigrationTest {
     @Test
     fun anEncryptedVersionTwoDatabaseKeepsItsPaymentsAndBudgets() = update(from = 2)
 
+    @Test
+    fun anEncryptedVersionThreeDatabaseKeepsItsPaymentsAndBudgets() = update(from = 3)
+
     private fun update(from: Int) {
         System.loadLibrary("sqlcipher")
         context.deleteDatabase(name)
@@ -50,7 +53,7 @@ class EncryptedMigrationTest {
 
         val database = CopperDatabase.openEncrypted(context, passphrase.copyOf(), name)
         val db = database.openHelper.writableDatabase
-        assertEquals(3, db.version)
+        assertEquals(4, db.version)
         assertEquals(500, before.size)
         assertEquals(before, db.query(PAYMENTS).use { it.rows() })
         assertEquals(if (from >= 2) 1 else 0, db.query("SELECT * FROM budgets").use { it.count })

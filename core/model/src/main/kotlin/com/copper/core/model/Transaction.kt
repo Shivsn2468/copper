@@ -9,6 +9,13 @@ enum class Direction { DEBIT, CREDIT }
 enum class TransactionSource { MANUAL, WIDGET, SMS, NOTIFICATION, STATEMENT_IMPORT }
 
 /**
+ * The part of a payment that is between you and other people: [amount] is lent, borrowed or paid
+ * back, so it isn't spending or income. It is zero when the payment only paid them for your share of
+ * something, because that is spending. [people] holds their names, to show.
+ */
+data class Loan(val amount: Money, val people: String)
+
+/**
  * One debit or credit. [amount] is always positive; [direction] says which way it went.
  * A null [categoryId] means the transaction waits in the review inbox.
  *
@@ -31,6 +38,8 @@ data class Transaction(
     val isTransfer: Boolean = false,
     /** Kept but left out of every total, never deleted silently. */
     val isIgnored: Boolean = false,
+    /** Set when you marked it as lent, borrowed or split with someone. Read from its own table, never saved with the payment. */
+    val loan: Loan? = null,
 ) {
     init {
         require(amount.paise > 0) { "Amount must be more than zero" }
@@ -39,8 +48,16 @@ data class Transaction(
         }
     }
 
-    /** Whether this transaction counts towards spent and received totals. */
-    val countsInTotals: Boolean get() = !isTransfer && !isIgnored
+    /** Whether any of this transaction counts towards spent and received totals. */
+    val countsInTotals: Boolean get() = !isTransfer && !isIgnored && (loan == null || loan.amount < amount)
+
+    /** What counts towards those totals: all of it, only your share of a split bill, or nothing. */
+    val counted: Money
+        get() = when {
+            !countsInTotals -> Money.ZERO
+            loan == null -> amount
+            else -> amount - loan.amount
+        }
 
     private companion object {
         val UPI_REFERENCE = Regex("\\d{12}")

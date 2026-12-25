@@ -3,6 +3,7 @@ package com.copper.feature.transactions
 import com.copper.core.model.DefaultAccount
 import com.copper.core.model.DefaultCategory
 import com.copper.core.model.Direction
+import com.copper.core.model.Loan
 import com.copper.core.model.Money
 import com.copper.core.model.Rule
 import com.copper.core.model.Transaction
@@ -30,6 +31,16 @@ class TransactionFormTest {
         assertEquals(LocalTime.of(9, 35), form.time)
         assertTrue(form.isNew)
         assertNull(form.toTransaction(ist))
+    }
+
+    @Test
+    fun `money that is all lent needs no category, your share of a split bill does`() {
+        val saved = TransactionForm.new(now, ist).copy(amountText = "1200").toTransaction(ist)!!.copy(id = 5)
+        assertTrue(TransactionForm.from(saved, ist).needsCategory)
+        val lent = TransactionForm.from(saved.copy(loan = Loan(saved.amount, "Asha")), ist)
+        assertEquals(false, lent.needsCategory)
+        assertEquals("the mark is kept through an edit", "Asha", lent.copy(note = "Books").toTransaction(ist)?.loan?.people)
+        assertTrue(TransactionForm.from(saved.copy(loan = Loan(Money(900_00), "Asha")), ist).needsCategory)
     }
 
     @Test

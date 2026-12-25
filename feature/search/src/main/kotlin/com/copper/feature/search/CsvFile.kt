@@ -13,6 +13,8 @@ internal data class CsvWords(
     val header: List<String>,
     /** Stands in for the category of a move between your own accounts. */
     val transfer: String,
+    /** Stands in for the category of money lent, borrowed or paid back. The person isn't named: the file is readable by anyone. */
+    val loan: String,
     /** Stands in for a missing category. */
     val unsorted: String,
 )
@@ -24,7 +26,8 @@ private val TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
  * These entries as the text of a CSV file, one line each, in the order given.
  *
  * Adding up the "spent" and "received" columns gives the totals Copper shows. Own transfers and
- * ignored entries are in "not counted" instead, with a minus for money going out. UPI reference
+ * ignored entries are in "not counted" instead, with a minus for money going out, and so is the part of a
+ * payment that was lent, borrowed or shared by others. UPI reference
  * numbers are left out. The file is not encrypted, so you are warned before it is saved.
  */
 internal fun List<Transaction>.toCsv(
@@ -43,11 +46,16 @@ internal fun List<Transaction>.toCsv(
                 DATE.format(at),
                 TIME.format(at),
                 text(t.merchant),
-                text(categoryNames[t.categoryId] ?: if (t.isTransfer) words.transfer else words.unsorted),
+                text(
+                    when {
+                        t.loan != null && !t.countsInTotals -> words.loan
+                        else -> categoryNames[t.categoryId] ?: if (t.isTransfer) words.transfer else words.unsorted
+                    },
+                ),
                 text(accountNames[t.accountId]),
-                if (t.countsInTotals && out) t.amount.plain() else "",
-                if (t.countsInTotals && !out) t.amount.plain() else "",
-                if (t.countsInTotals) "" else (if (out) "-" else "") + t.amount.plain(),
+                if (t.countsInTotals && out) t.counted.plain() else "",
+                if (t.countsInTotals && !out) t.counted.plain() else "",
+                if (t.counted == t.amount) "" else (if (out) "-" else "") + (t.amount - t.counted).plain(),
                 text(t.note),
             ),
         )

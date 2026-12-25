@@ -7,7 +7,7 @@ data class PayeeGroup(
     val direction: Direction,
     val transactions: List<Transaction>,
 ) {
-    val total: Money get() = Money(transactions.sumOf { it.amount.paise })
+    val total: Money get() = Money(transactions.sumOf { it.counted.paise })
 }
 
 /**

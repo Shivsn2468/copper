@@ -62,6 +62,7 @@ import com.copper.core.designsystem.CategoryIcon
 import com.copper.core.designsystem.IndianEnglish
 import com.copper.core.designsystem.categoryName
 import com.copper.core.feature.AppNavigator
+import com.copper.core.feature.SharedRoutes
 import com.copper.core.model.Direction
 import com.copper.core.model.Rule
 import com.copper.core.model.categoryKind
@@ -81,6 +82,7 @@ internal fun EditorRoute(navigator: AppNavigator, viewModel: EditorViewModel = h
     val showAmountError by viewModel.showAmountError.collectAsStateWithLifecycle()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val lendingOn by viewModel.lendingOn.collectAsStateWithLifecycle()
 
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
@@ -89,6 +91,10 @@ internal fun EditorRoute(navigator: AppNavigator, viewModel: EditorViewModel = h
 
     LaunchedEffect(status) {
         if (status == EditorStatus.Done || status == EditorStatus.Missing) navigator.back()
+        (status as? EditorStatus.Mark)?.let {
+            navigator.back()
+            navigator.open(SharedRoutes.lendingMark(it.transactionId))
+        }
     }
     // A new entry opens with the number keyboard ready for the amount.
     LaunchedEffect(Unit) {
@@ -164,7 +170,7 @@ internal fun EditorRoute(navigator: AppNavigator, viewModel: EditorViewModel = h
                 }
             }
 
-            if (!form.isTransfer) Section(R.string.editor_category) {
+            if (form.needsCategory) Section(R.string.editor_category) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     categories.filter { it.kind == form.direction.categoryKind }.forEach { category ->
                         FilterChip(
@@ -177,7 +183,10 @@ internal fun EditorRoute(navigator: AppNavigator, viewModel: EditorViewModel = h
                 }
             }
 
-            Row(
+            LoanLine(form, onOpen = viewModel::saveAndMark.takeIf { lendingOn })
+
+            // Money lent to someone isn't your own money moving.
+            if (form.loan == null) Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .toggleable(value = form.isTransfer, role = Role.Switch, onValueChange = viewModel::setTransfer),
@@ -296,6 +305,29 @@ internal fun EditorRoute(navigator: AppNavigator, viewModel: EditorViewModel = h
             },
             dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text(stringResource(R.string.editor_cancel)) } },
         )
+    }
+}
+
+/** Whom it is with, once marked, and the way to mark it. Both save what is typed here first. */
+@Composable
+private fun LoanLine(form: TransactionForm, onOpen: (() -> Unit)?) {
+    val loan = form.loan
+    // A transfer with a name may be a friend you once called your own account; an ATM withdrawal has none.
+    if (loan == null && (onOpen == null || (form.isTransfer && form.merchant.isBlank()))) return
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (loan == null) {
+            OutlinedButton(onClick = onOpen!!) { Text(stringResource(R.string.editor_loan)) }
+            return@Row
+        }
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.editor_loan_with, loan.people))
+            Text(
+                stringResource(R.string.editor_loan_counted, form.original!!.counted.format()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (onOpen != null) OutlinedButton(onClick = onOpen) { Text(stringResource(R.string.editor_loan_change)) }
     }
 }
 
